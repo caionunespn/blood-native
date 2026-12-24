@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { paint } from '../tools/color.mjs'
@@ -25,7 +26,10 @@ Run the app on a phone or a simulator with Expo:
   npx expo run:android          build and open on Android
 `
 
-const [command = 'help', ...rest] = process.argv.slice(2)
+const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+
+const argv = process.argv.slice(2)
+const [command = 'help', ...rest] = argv
 const say = (line = '') => console.log(line)
 
 const commands = {
@@ -99,9 +103,15 @@ function portFrom(text) {
 }
 
 try {
-  const run = commands[command.replace(/^--?/, '')]
-  if (!run) throw new Error(`There is no command "${command}".\n\n${HELP}`)
-  await run()
+  if (command !== 'test' && (argv.includes('--version') || argv.includes('-v'))) {
+    console.log(version)
+  } else if (command !== 'test' && (argv.includes('--help') || argv.includes('-h'))) {
+    say(HELP)
+  } else {
+    const run = commands[command.replace(/^--?/, '')]
+    if (!run) throw new Error(`There is no command "${command}".\n\n${HELP}`)
+    await run()
+  }
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1

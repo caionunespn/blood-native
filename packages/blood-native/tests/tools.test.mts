@@ -141,3 +141,41 @@ test('web refuses a port that is not a port', () => {
     assert.equal(stderr, `--port must be a number from 1 to 65535, and is "${port}".\n`)
   }
 })
+
+const bin = join(repository, 'packages/blood-native/bin/blood-native.mjs')
+
+const runBin = (args: string[], options?: { cwd?: string }) =>
+  spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', timeout: 10000, ...options })
+
+test('--version and -v print the version from the package', () => {
+  const { version } = JSON.parse(readFileSync(join(repository, 'packages/blood-native/package.json'), 'utf8'))
+  for (const flag of ['--version', '-v']) {
+    const { status, stdout } = runBin([flag])
+    assert.equal(status, 0)
+    assert.equal(stdout.trim(), version)
+  }
+})
+
+test('--help and -h print the help', () => {
+  for (const flag of ['--help', '-h']) {
+    const { status, stdout } = runBin([flag])
+    assert.equal(status, 0)
+    assert.ok(stdout.includes('blood-native new <folder>'))
+  }
+})
+
+test('help after a command prints the help', () => {
+  for (const args of [['web', '--help'], ['new', '-h'], ['web', '-h']]) {
+    const { status, stdout } = runBin(args)
+    assert.equal(status, 0)
+    assert.ok(stdout.includes('blood-native new <folder>'))
+  }
+})
+
+test('test keeps handing its options over', () => {
+  for (const flag of ['--help', '-h', '--version', '-v']) {
+    const { status, stdout } = runBin(['test', flag], { cwd: folder() })
+    assert.equal(stdout, '')
+    assert.notEqual(status, 0)
+  }
+})
