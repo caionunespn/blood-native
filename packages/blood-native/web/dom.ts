@@ -155,7 +155,8 @@ export class DomFabric {
   getBoundingClientRect(node: Node): [number, number, number, number] {
     const rect = node.family.element!.getBoundingClientRect()
     const from = this.root.getBoundingClientRect()
-    return [rect.x - from.x, rect.y - from.y, rect.width, rect.height]
+    const zoom = this.zoom()
+    return [(rect.x - from.x) / zoom, (rect.y - from.y) / zoom, rect.width / zoom, rect.height / zoom]
   }
 
   dispatchCommand(node: Node, name: string, args: any[]): void {
@@ -184,7 +185,7 @@ export class DomFabric {
     if (family.view === 'RNSTabsHostIOS') this.tabs(node, element as HTMLElement)
     if (family.view === 'RNSScreenStack') node.children.forEach((child, at) => ((child.family.element as HTMLElement).inert = at < node.children.length - 1))
     const moved = row?.isConnected ? below(element, row) - from : 0
-    if (moved) element.scrollTop += moved
+    if (moved) element.scrollTop += moved / this.zoom()
     family.shown = node
     return element
   }
@@ -466,7 +467,7 @@ export class DomFabric {
     if (type === 'topTouchEnd') this.held.delete(event.pointerId)
     if (type === 'topTouchCancel') this.held.clear()
     const from = this.root.getBoundingClientRect()
-    const zoom = from.width / this.root.offsetWidth || 1
+    const zoom = this.zoom()
     const pageX = (event.clientX - from.x) / zoom
     const pageY = (event.clientY - from.y) / zoom
     this.touched(node, type, pageX, pageY, event.pointerId)
@@ -503,6 +504,10 @@ export class DomFabric {
     })
   }
 
+  private zoom(): number {
+    return this.root.getBoundingClientRect().width / this.root.offsetWidth || 1
+  }
+
   private places(): Map<Element, DOMRect> {
     const map = new Map<Element, DOMRect>()
     for (const element of this.root.querySelectorAll('.bn-view, .bn-text, .bn-image, .bn-svg')) map.set(element, element.getBoundingClientRect())
@@ -512,6 +517,7 @@ export class DomFabric {
   private move(before: Map<Element, DOMRect>, config: Props): void {
     const easing = config.update.type === 'spring' ? 'cubic-bezier(0.3, 1.5, 0.5, 1)' : 'ease-in-out'
     const shifted = new Map<Element, [number, number]>()
+    const zoom = this.zoom()
     for (const element of this.root.querySelectorAll('.bn-view, .bn-text, .bn-image, .bn-svg')) {
       const old = before.get(element)
       if (!old) {
@@ -520,8 +526,8 @@ export class DomFabric {
       }
       const now = element.getBoundingClientRect()
       const [px, py] = shifted.get(element.parentElement!) ?? [0, 0]
-      const x = old.x - now.x
-      const y = old.y - now.y
+      const x = (old.x - now.x) / zoom
+      const y = (old.y - now.y) / zoom
       shifted.set(element, [x, y])
       if (Math.abs(x - px) < 0.5 && Math.abs(y - py) < 0.5) continue
       element.animate([{ translate: `${x - px}px ${y - py}px` }, { translate: '0px 0px' }], { duration: config.duration, easing })
