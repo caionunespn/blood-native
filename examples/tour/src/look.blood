@@ -37,20 +37,25 @@ pub fn system_action(mut v: native.View<Msg>, look: Look, key: str, label: str, 
         v.button(key, label, move msg, style)
         return
     }
-    let compact = style.flex == 1.0 && key != "share"
+    let paired = key == "reset" || key == "share"
+    let compact = style.flex == 1.0 && !paired
     let start = key == "start"
     let size = if start { "extraLarge" } else if compact { "small" } else { "large" }
-    let kind = if compact { "borderless" } else if key == "reset" { "bordered" } else { "glassProminent" }
+    let kind = if compact { "borderless" } else if key == "reset" { "glass" } else { "glassProminent" }
     let title = native.quoted(label)
-    let label_prop = if start { "" } else { "\"label\":$title," }
+    let label_prop = if start || paired { "" } else { "\"label\":$title," }
     let state = if disabled { ",{\"$$type\":\"disabled\",\"disabled\":true}" } else { "" }
     let props = "{$label_prop\"modifiers\":[{\"$$type\":\"buttonStyle\",\"style\":\"$kind\"},{\"$$type\":\"controlSize\",\"size\":\"$size\"}$state]}"
     v.native(key, "ExpoUI.HostView", "{\"colorScheme\":\"dark\",\"alignment\":\"center\"}", native.Style { position: style.position, top: style.top, right: style.right, width: style.width, flex: style.flex, height: if start { 72.0 } else { 56.0 }, margin_x: style.margin_x, margin_top: style.margin_top }) { v =>
-        v.prop_color("seedColor", if compact || key == "reset" { style.color } else { look.blood })
+        if key != "reset" { v.prop_color("seedColor", if compact { style.color } else { look.blood }) }
         v.on_event("onMissing") { move _ => .SystemFallback }
         v.native("button", "ExpoUI.Button", props, native.Style {}) { v =>
             v.on_event("onButtonPress") { move _ => msg.clone() }
-            if start {
+            if paired {
+                let button_width = ((v.env.width - 60.0) * 0.5 - 50.0).max(80.0).min(320.0)
+                let text = "{\"text\":$title,\"modifiers\":[{\"$$type\":\"font\",\"size\":17,\"weight\":\"semibold\"},{\"$$type\":\"frame\",\"width\":$button_width,\"height\":24}]}"
+                v.native("title", "ExpoUI.TextView", text, native.Style {}) { v => }
+            } else if start {
                 let width = (v.env.width - 128.0).max(140.0).min(380.0)
                 let text = "{\"text\":$title,\"modifiers\":[{\"$$type\":\"font\",\"size\":20,\"weight\":\"semibold\"},{\"$$type\":\"frame\",\"width\":$width,\"height\":32}]}"
                 v.native("title", "ExpoUI.TextView", text, native.Style {}) { v => }

@@ -14,7 +14,7 @@ The drop takes inspiration from [Blood’s interactive WebAssembly demo](https:/
 
 ## Camera
 
-Open **Camera** at the end of the list on a real phone. Grant camera access to show a live rear-camera preview. Tap **Flip camera** to switch lenses. Going back or putting the app in the background removes the preview. Returning checks permission again. If permission was denied, allow camera access for Expo Go or your development build in Settings and tap **Try again**.
+Open **Camera** at the end of the list on a real phone. Grant camera access to show a live rear-camera preview. Tap **Flip camera** to switch lenses. Going back or putting the app in the background removes the preview. Returning checks permission again. If permission was denied, tap **Open Settings**, allow camera access for Expo Go or your development build, then return to Camera.
 
 The demo uses Expo Camera for preview only. It does not request microphone access, save photos or upload frames. Start iOS Screen Recording separately if you want to capture the tour.
 

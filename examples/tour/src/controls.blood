@@ -35,7 +35,7 @@ pub fn controls(s: State, mut v: native.View<Msg>, look: Look) {
             }
         }
         v.row("actions", native.Style { gap: 12.0, align: .Center, justify: .Center }) { v =>
-            action(mut v, look, "reset", "Reset", .ResetBadge, native.Style { width: 100.0, height: 50.0, color: look.ink, font_size: 17.0 })
+            action(mut v, look, "reset", "Reset", .ResetBadge, native.Style { flex: 1.0, background: native.rgb(0x1C1C1E), color: look.ink, ..look.button() })
             system_action(mut v, look, "share", "Share badge", .ShareBadge, native.Style { flex: 1.0, ..look.button() }, s.person.is_empty())
         }
     }

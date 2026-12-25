@@ -263,14 +263,22 @@ test "SwiftUI actions open demos and the picker sets the shared blood type" {
     t.view_event(start, "onButtonPress", "{}")
     t.tap("nav/home/page/13")
     let path = "nav/page/page"
-    assert t.prop("$path/actions/share/button", "modifiers").contains("disabled")
+    let share = "$path/actions/share/button"
+    let reset = "$path/actions/reset/button"
+    assert t.prop("$share/title", "text") == "Share badge"
+    assert t.prop("$reset/title", "text") == "Reset"
+    assert t.prop("$share/title", "modifiers").contains("width")
+    assert t.prop("$share/title", "modifiers") == t.prop("$reset/title", "modifiers")
+    assert t.prop(share, "modifiers").contains("disabled")
     t.type_text("$path/form/identity/name", "Ada")
+    assert !t.prop(share, "modifiers").contains("disabled")
     assert t.prop("$path/form/group/types/picker/content/empty", "text") == "Choose"
     t.view_event("$path/form/group/types/picker", "onSelectionChange", "{\"selection\":\"O+\"}")
     assert t.text("$path/badge/type") == "O+"
     t.view_event("$path/actions/share/button", "onButtonPress", "{}")
     assert t.called("share", "text").contains("Ada · O+")
-    t.view_event("$path/actions/reset/button", "onButtonPress", "{}")
+    t.view_event(reset, "onButtonPress", "{}")
+    assert t.prop(share, "modifiers").contains("disabled")
     assert t.text("$path/badge/type") == "Blood type pending"
 }
 
@@ -283,9 +291,13 @@ test "camera requires consent, flips and releases on back" {
         let path = "nav/page/page"
         assert !t.has("$path/preview")
         t.reply("ExpoCamera", 200, "{\"granted\":false}")
-        assert t.has("$path/retry")
+        assert !t.has("$path/retry")
         assert !t.has("$path/preview")
-        t.tap("$path/retry")
+        t.tap("$path/settings")
+        assert t.called("cameraSettings", "open") == "[]"
+        t.leave()
+        t.come_back()
+        assert t.called("ExpoCamera", "getCameraPermissionsAsync") == "[]"
         t.reply("ExpoCamera", 200, "{\"granted\":true,\"status\":\"granted\"}")
         assert t.prop("$path/preview", "facing") == "back"
         t.tap("$path/flip")
@@ -303,5 +315,6 @@ test "camera requires consent, flips and releases on back" {
         t.view_event("$path/preview", "onMountError", "{}")
         assert !t.has("$path/preview")
         assert t.has("$path/retry")
+        assert t.has("$path/settings")
     }
 }

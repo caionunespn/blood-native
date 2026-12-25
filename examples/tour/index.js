@@ -1,9 +1,10 @@
-import { StatusBar, TurboModuleRegistry } from 'react-native'
+import { Linking, StatusBar, TurboModuleRegistry } from 'react-native'
 import { services } from 'blood-native'
 import 'blood-native/entry'
 
 StatusBar.setBarStyle('light-content')
 
+services.add('cameraSettings', { open: () => Linking.openSettings() })
 services.add('fonts', { async load() {
   await require('expo-font').loadAsync({ Anton: require('./assets/Anton.ttf') })
   return ['HostView', 'Button', 'PickerView', 'SlotView', 'TextView'].every(view => !!globalThis.expo?.getViewConfig?.('ExpoUI', view))
