@@ -227,13 +227,13 @@ priv fn match_children(old: Tree, mut new: Tree, mut s: Scratch, p: u64) {
     let c = p + 1
     let end = new.nodes[p].end.to_u64()
     while c < end {
-        let id = new.nodes[c].id
-        let view = new.nodes[c].view
         let found = seek(old, s.taken, new, c, hint, last)
         if found != hint { moved = true }
-        if found == last { found = seek(old, s.taken, new, c, first, hint) }
-        let hit = found < last && old.nodes[found].id == id && old.nodes[found].view == view && !s.taken[found] && can_reuse(old, found, new, c)
-        if hit {
+        if found == last {
+            found = seek(old, s.taken, new, c, first, hint)
+            if found == hint { found = last }
+        }
+        if found < last {
             s.matched[c] = found.to_u32()
             s.taken[found] = true
             new.nodes[c].slot = old.nodes[found].slot
@@ -260,7 +260,7 @@ pub fn reconcile(old: Tree, mut new: Tree, mut slots: Slots, mut s: Scratch, mut
     }
     for _ in 0..old.nodes.len() { s.taken.push(false) }
     if n == 0 { return false }
-    if !old.nodes.is_empty() && old.nodes[0].id == new.nodes[0].id {
+    if !old.nodes.is_empty() && old.nodes[0].id == new.nodes[0].id && old.nodes[0].view == new.nodes[0].view && can_reuse(old, 0, new, 0) {
         s.matched[0] = 0
         s.taken[0] = true
         new.nodes[0].slot = old.nodes[0].slot

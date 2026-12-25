@@ -963,11 +963,17 @@ priv fn Runtime.render<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Ru
     }
 }
 
+priv fn Task.matches(a: Task, b: Task) -> bool {
+    if a.id != b.id || a.kind != b.kind || a.sig != b.sig { return false }
+    if a.kind != TASK_CALL && a.kind != TASK_LISTEN { return true }
+    a.module == b.module && a.method == b.method && a.args == b.args
+}
+
 priv fn Runtime.sync_tasks<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>) {
     for i in 0..r.spare.tasks.len() {
         let kept = false
         for j in 0..r.view.tasks.len() {
-            if r.view.tasks[j].id == r.spare.tasks[i].id && r.view.tasks[j].sig == r.spare.tasks[i].sig && r.view.tasks[j].kind == r.spare.tasks[i].kind {
+            if r.view.tasks[j].matches(r.spare.tasks[i]) {
                 r.spare.tasks[i].token = r.view.tasks[j].token
                 r.spare.tasks[i].done = r.view.tasks[j].done
                 r.view.tasks[j].token = 0

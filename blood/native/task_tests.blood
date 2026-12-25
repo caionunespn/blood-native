@@ -1,0 +1,36 @@
+namespace native
+
+@derive(Eq)
+enum SwapMsg { Swap, Answer }
+struct SwapState { changed: bool = false, answers: u64 = 0 }
+
+priv fn draw_swap(s: SwapState, mut v: View<SwapMsg>) {
+    v.button("swap", "Swap", .Swap, Style {})
+    if s.changed {
+        v.call("job", "MediaPlayer", "Open", "[]") { move _ => .Answer }
+    } else {
+        v.call("job", "Media", "PlayerOpen", "[]") { move _ => .Answer }
+    }
+}
+
+priv fn on_swap(mut s: SwapState, move msg: SwapMsg, mut cmds: Cmds<SwapMsg>) {
+    match msg {
+        .Swap => { s.changed = true }
+        .Answer => { s.answers += 1 }
+    }
+}
+
+test "same-key calls cannot move a field boundary and keep the previous task" {
+    for complete in [false, true] {
+        let t = Test.open<SwapState, SwapMsg>(SwapState {}, draw_swap, on_swap)
+        assert t.called("Media", "PlayerOpen") == "[]"
+        if complete { t.reply("Media", 200, "") }
+        t.tap("swap")
+        assert t.called("MediaPlayer", "Open") == "[]"
+        assert t.called("Media", "PlayerOpen") == ""
+        t.reply("MediaPlayer", 200, "")
+        t.tap("swap")
+        assert t.called("MediaPlayer", "Open") == ""
+        assert t.app.state.answers == if complete { 2 } else { 1 }
+    }
+}

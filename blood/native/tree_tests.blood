@@ -1,0 +1,32 @@
+namespace native
+
+test "a root with the same key and a different view gets a fresh slot" {
+    let old = Tree { text: std.bytes.Bytes.new() }
+    let new = Tree { text: std.bytes.Bytes.new() }
+    old.nodes.push(Node { id: ROOT, scope: ROOT, view: V_VIEW, parent: NONE, end: 1, slot: 0 })
+    new.nodes.push(Node { id: ROOT, scope: ROOT, view: V_TEXT, parent: NONE, end: 1 })
+    let slots = Slots { next: 1 }
+    let s = Scratch {}
+    let w = Wire {}
+    assert reconcile(old, mut new, mut slots, mut s, mut w, .Ios)
+    assert new.nodes[0].slot == 1
+    assert slots.free[0] == 0
+}
+
+test "reversing siblings preserves every unique slot" {
+    let old = Tree { text: std.bytes.Bytes.new() }
+    let new = Tree { text: std.bytes.Bytes.new() }
+    old.nodes.push(Node { id: ROOT, scope: ROOT, view: V_VIEW, parent: NONE, end: 65, slot: 0 })
+    new.nodes.push(Node { id: ROOT, scope: ROOT, view: V_VIEW, parent: NONE, end: 65 })
+    for i in 1..65 {
+        let at = i.to_u32()
+        old.nodes.push(Node { id: Id { bits: i }, scope: ROOT, view: V_TEXT, parent: 0, end: at + 1, slot: at })
+        new.nodes.push(Node { id: Id { bits: 65 - i }, scope: ROOT, view: V_TEXT, parent: 0, end: at + 1 })
+    }
+    let slots = Slots { next: 65 }
+    let s = Scratch {}
+    let w = Wire {}
+    assert reconcile(old, mut new, mut slots, mut s, mut w, .Ios)
+    for i in 1..65 { assert new.nodes[i].slot == 65 - i.to_u32() }
+    assert slots.free.is_empty()
+}
