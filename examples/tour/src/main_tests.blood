@@ -3,6 +3,7 @@ namespace app
 pub fn opened() -> native.Test<State, Msg> {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     t.reply("fonts", 200, "")
+    t.tap("nav/home/cover/start")
     t
 }
 
@@ -128,6 +129,7 @@ test "a card can be thrown and the slider moved without a drag" {
 test "a thrown card leaves a tablet too" {
     let t = native.Test.open_in<State, Msg>(State {}, native.Env { width: 1024.0, height: 1366.0 }, draw, on)
     t.reply("fonts", 200, "")
+    t.tap("nav/home/cover/start")
     t.tap("nav/home/page/10")
     t.drag("nav/page/page/deck/card1", -90.0, 0.0, 80.0)
     t.settle()
@@ -174,4 +176,22 @@ test "scrolling pulse scrubs the forms in either direction and taps shift the se
     assert t.text("nav/page/page/form") == "WAVE"
     t.scroll_to(path, 0.0)
     assert t.text("nav/page/page/form") == "IRIS"
+}
+
+test "the tour opens on the mark and returns to a steady menu" {
+    for platform in [native.Platform.Ios, .Android] {
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
+        t.reply("fonts", 200, "")
+        assert t.has("nav/home/cover/hero/mark")
+        assert !t.has("nav/home/page")
+        t.tap("nav/home/cover/start")
+        let name = "nav/home/page/1/name"
+        let rest = t.prop(name, "transform")
+        t.tap("nav/home/page/1")
+        t.back()
+        assert t.has(name)
+        assert t.prop(name, "transform") == rest
+        t.settle()
+        assert t.prop(name, "transform") == rest
+    }
 }
