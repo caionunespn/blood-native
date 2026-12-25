@@ -176,6 +176,18 @@ v.row("story", native.Style { padding: 16.0, press_opacity: 0.5 }) { v =>
 }
 ```
 
+`press_area` lets a press start that many points outside of the view, on every side. The view looks the same and nothing around it moves, which suits a small cross. Here a view of 20 points reacts like one of 44:
+
+```blood
+v.row("close", native.Style { width: 20.0, height: 20.0, press_area: 12.0 }) { v =>
+    v.on_press(.Close)
+    v.label("Close")
+    v.text("cross", "×", native.Style { font_size: 17.0 })
+}
+```
+
+Only count on the extra room inside the parent view. Where two views could take the finger, the one drawn later gets it.
+
 `press_opacity`, `press_scale` and `press_background` apply while a finger is on the view, and `v.pressed()` tells you the same thing for anything else. `v.role` and `v.label` are what a screen reader says. A view that can be pressed is a button to it, unless you give it another role.
 
 A label is read instead of everything inside the view, which suits a chart or a rating:

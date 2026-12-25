@@ -136,4 +136,5 @@ pub struct Style {
     pub press_opacity: f32 = UNSET
     pub press_scale: f32 = UNSET
     pub press_background: Color = Color { argb: 0 }
+    pub press_area: f32 = UNSET
 }
