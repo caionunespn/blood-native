@@ -6,10 +6,14 @@ import { openFabric } from './fabric'
 import { Host, type Root, type Stats } from './host'
 import { Phone } from './phone'
 import { showProblem } from './problem'
+import { checkedLimit, type StepSample } from './profile'
+import { ReloadState, type ReloadOutcome } from './reload'
 import { Services } from './services'
 
 export type { Engine } from './engine'
 export type { Stats } from './host'
+export type { StepSample } from './profile'
+export type { ReloadOutcome } from './reload'
 
 declare const __DEV__: boolean
 
@@ -34,29 +38,37 @@ class Surface {
   private host: Host | null = null
   private engine: Engine | null = null
   private broken = false
-  private kept: string | null = null
+  private readonly reload = new ReloadState()
   private readonly phone = new Phone(services)
 
   constructor(
     private readonly rootTag: number,
     private source: AppSource,
   ) {
-    this.start(null)
+    this.start()
   }
 
   get stats(): SurfaceStats | undefined {
-    return this.host && this.engine ? { engine: this.engine.kind, ...this.host.stats } : undefined
+    return this.host && this.engine ? { engine: this.engine.kind, reload: this.reload.outcome, ...this.host.stats } : undefined
   }
 
-  private start(state: string | null, root: Root | null = null): void {
+  profile(limit: number): void {
+    this.host?.profile(limit)
+  }
+
+  history(): StepSample[] {
+    return this.host?.history() ?? []
+  }
+
+  private start(root: Root | null = null): void {
     this.broken = false
     if (this.source.error) return this.show('Your Blood code does not compile', this.source.error)
     try {
-      const engine = openEngine(this.source)
-      if (state !== null) engine.load(state)
+      const engine = this.reload.open(() => openEngine(this.source))
       this.engine = engine
       this.phone.assets = this.source.assets ?? {}
       this.host = new Host(this.rootTag, engine, this.phone, (error) => this.fail(error), root)
+      this.host.profile(limit)
       this.host.start()
     } catch (error) {
       this.fail(error as Error)
@@ -76,18 +88,12 @@ class Surface {
   }
 
   swap(source: AppSource): void {
-    if (!this.broken && this.host) {
-      try {
-        this.kept = this.engine?.save() ?? null
-      } catch {
-        this.kept = null
-      }
-    }
+    if (!this.broken && this.host && this.engine) this.reload.capture(this.engine)
     this.source = source
     if (source.error) return this.show('Your Blood code does not compile', source.error)
     const root = this.host?.root ?? null
-    this.host?.stop()
-    this.start(this.kept, root)
+    this.stop()
+    this.start(root)
   }
 
   stop(): void {
@@ -141,6 +147,19 @@ export function run(source: AppSource): void {
 
 export interface SurfaceStats extends Stats {
   engine: Engine['kind']
+  reload: ReloadOutcome
+}
+
+let limit = 0
+
+export function profile(steps = 120): void {
+  limit = checkedLimit(steps)
+  for (const surface of surfaces.values()) surface.profile(limit)
+}
+
+export function history(): StepSample[] {
+  for (const surface of surfaces.values()) return surface.history()
+  return []
 }
 
 export function stats(): SurfaceStats | undefined {

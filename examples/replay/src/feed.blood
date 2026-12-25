@@ -1,0 +1,35 @@
+namespace app
+
+pub struct Feed {
+    sent_a: bool = false
+    sent_b: bool = false
+    done_a: bool = false
+    done_b: bool = false
+    broken: bool = false
+    title: str = "No stories yet"
+    stars: u64 = 0
+}
+
+pub fn Feed.apply(mut f: Feed, action: str) {
+    if action == "bug" && !f.sent_a { f.broken = true }
+    if action == "star" { f.stars += 1 }
+    if action == "start" { f.sent_a = true }
+    if action == "refresh" && f.sent_a { f.sent_b = true }
+    if action == "late" && f.sent_a && !f.done_a {
+        f.done_a = true
+        if !f.sent_b || f.broken { f.title = "Yesterday" }
+    }
+    if action == "latest" && f.sent_b && !f.done_b {
+        f.done_b = true
+        f.title = "Today"
+    }
+}
+
+pub fn Feed.status(f: Feed) -> str {
+    if f.done_a && f.done_b { "Complete" }
+    else if f.done_b { "Waiting for A" }
+    else if f.sent_b { "Refreshing" }
+    else if f.sent_a { "Started A" }
+    else if f.broken { "Old behavior" }
+    else { "Ready" }
+}

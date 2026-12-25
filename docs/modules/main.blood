@@ -1,0 +1,68 @@
+namespace app
+
+@derive(Eq, std.Json)
+pub struct BatteryReading { pub batteryLevel: f64 }
+
+pub struct State { label: str = "Reading battery", changed: bool = false }
+
+@derive(Eq)
+pub enum Msg { Power(BatteryLevelResult), Changed(BatteryChangesResult) }
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
+    match move msg {
+        .Changed(result) => {
+            if result is .Ok(reading) {
+                s.changed = true
+                s.label = format_level(reading.batteryLevel)
+            }
+        }
+        .Power(result) => {
+            if s.changed { return }
+            s.label = match move result {
+                .Ok(level) => format_level(level)
+                .Missing => "Battery module unavailable"
+                .Failed(reason) => move reason
+                .Invalid => "Invalid reading"
+            }
+        }
+    }
+}
+
+priv fn format_level(level: f64) -> str {
+    if level < 0.0 || level > 1.0 { "Unknown" } else { "${(level * 100.0 + 0.5).to_u32()}%" }
+}
+
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    battery_level(mut v, "power") { move result => .Power(move result) }
+    battery_changes(mut v, "changes") { move result => .Changed(move result) }
+    v.text("label", s.label, native.Style { padding: 60.0 })
+}
+
+test "a simulated battery reports its level" {
+    assert format_level(0.29) == "29%"
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    assert t.called("ExpoBattery", "getBatteryLevelAsync") == "[]"
+    t.reply("ExpoBattery", 200, "0.75")
+    assert t.text("label") == "75%"
+    t.emit("ExpoBattery", "Expo.batteryLevelDidChange", "{\"batteryLevel\":0.5}")
+    assert t.text("label") == "50%"
+}
+
+test "late initial reading cannot overwrite an Android change" {
+    let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android }, draw, on)
+    t.emit("ExpoBattery", "Expo.batteryLevelDidChange", "{\"batteryLevel\":0.5}")
+    t.reply("ExpoBattery", 200, "0.75")
+    assert t.text("label") == "50%"
+}
+
+test "only a missing module is unavailable" {
+    let a = native.Test.open<State, Msg>(State {}, draw, on)
+    a.reply("ExpoBattery", 404, "missing")
+    assert a.text("label") == "Battery module unavailable"
+    let b = native.Test.open<State, Msg>(State {}, draw, on)
+    b.reply("ExpoBattery", 500, "read failed")
+    assert b.text("label") == "read failed"
+    let c = native.Test.open<State, Msg>(State {}, draw, on)
+    c.reply("ExpoBattery", 200, "null")
+    assert c.text("label") == "Invalid reading"
+}

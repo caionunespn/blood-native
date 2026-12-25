@@ -1,0 +1,7 @@
+{
+  "module": "ExpoBattery",
+  "bindings": [
+    { "method": "getBatteryLevelAsync", "as": "battery_level", "returns": "f64" },
+    { "event": "Expo.batteryLevelDidChange", "as": "battery_changes", "returns": "BatteryReading" }
+  ]
+}

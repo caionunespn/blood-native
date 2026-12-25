@@ -4,6 +4,7 @@ namespace native
 pub struct Motion {
     pub stiffness: f32 = 170.0
     pub damping: f32 = 26.0
+    pub clamp: bool = false
 }
 
 pub const SMOOTH: Motion = Motion { stiffness: 170.0, damping: 26.0 }
@@ -29,7 +30,13 @@ priv fn Spring.advance(mut s: Spring, dt: f32) {
         let h = if left < STEP { left } else { STEP }
         let pull = (s.to - s.x) * s.motion.stiffness - s.v * s.motion.damping
         s.v += pull * h
-        s.x += s.v * h
+        let next = s.x + s.v * h
+        if s.motion.clamp && ((s.x <= s.to && next >= s.to) || (s.x >= s.to && next <= s.to)) {
+            s.x = s.to
+            s.v = 0.0
+            return
+        }
+        s.x = next
         left -= h
     }
     if s.rests() {
@@ -51,11 +58,10 @@ pub fn View.spring_at<Msg>(mut v: View<Msg>, id: Id, to: f32, motion: Motion) ->
             v.springs[i].motion = motion
             v.springs[i].turn = v.turn
             if v.springs[i].hand.held { v.springs[i].hand = Hand {} }
-            if v.env.reduce_motion {
+            if v.env.reduce_motion || v.springs[i].rests() {
                 v.springs[i].x = to
                 v.springs[i].v = 0.0
-            }
-            if !v.springs[i].rests() { v.moving = true }
+            } else { v.moving = true }
             return v.springs[i].x
         }
     }

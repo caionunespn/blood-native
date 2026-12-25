@@ -2,6 +2,7 @@ import type { Device, Stop, Subscription } from './device'
 import type { Engine } from './engine'
 import { Handle, nextTag, openFabric, type Fabric, type FabricNode } from './fabric'
 import { Foreign } from './foreign'
+import { StepHistory, checkedLimit, type StepSample } from './profile'
 import { Output, Writer } from './wire'
 
 enum Op {
@@ -86,6 +87,7 @@ export interface Root {
 
 export class Host {
   readonly stats: Stats = { steps: 0, operations: 0, commits: 0, engineMs: 0, hostMs: 0 }
+  private samples: StepHistory | null = null
   private readonly fabric: Fabric = openFabric()
   private readonly input = new Writer()
   private output = new Output(128 * 1024)
@@ -110,6 +112,14 @@ export class Host {
     private readonly fail: (error: Error) => void,
     private kept: Root | null = null,
   ) {}
+
+  profile(limit = 120): void {
+    this.samples = checkedLimit(limit) ? new StepHistory(limit) : null
+  }
+
+  history(): StepSample[] {
+    return this.samples?.read() ?? []
+  }
 
   get root(): Root | null {
     return this.shown
@@ -158,10 +168,24 @@ export class Host {
         this.output = this.engine.step(this.input, this.output)
         const mid = now()
         this.input.clear()
-        this.run(this.output)
+        const samples = this.samples
+        const counts: Record<string, number> | null = samples ? {} : null
+        const { commits, operations } = this.stats
+        this.run(this.output, counts)
+        const hostMs = now() - mid
         this.stats.steps++
         this.stats.engineMs += mid - from
-        this.stats.hostMs += now() - mid
+        this.stats.hostMs += hostMs
+        if (samples && counts) {
+          samples.record({
+            step: this.stats.steps,
+            engineMs: mid - from,
+            hostMs,
+            commits: this.stats.commits - commits,
+            operations: this.stats.operations - operations,
+            counts,
+          })
+        }
       } while ((this.queued || !this.input.empty) && !this.stopped)
     } catch (error) {
       this.input.clear()
@@ -332,12 +356,16 @@ export class Host {
     return list
   }
 
-  private run(out: Output): void {
+  private run(out: Output, counts: Record<string, number> | null): void {
     const { fabric, nodes } = this
     while (out.at < out.length) {
       const head = out.word()
       const op = head & 255
       this.stats.operations++
+      if (counts) {
+        const name = Op[op]
+        counts[name] = (counts[name] ?? 0) + 1
+      }
       switch (op) {
         case Op.Names: {
           const base = out.word()

@@ -10,6 +10,8 @@ pub struct Heights {
     whole: f32 = 0.0
     slid: f32 = 0.0
     shown: f32 = 0.0
+    previous: f32 = 0.0
+    lead: f32 = 0.0
     anchor: bool = false
     anchored: bool = false
     slides: Vec<Slide> = []
@@ -22,6 +24,14 @@ pub struct Slide { whole: f32, by: f32 }
 pub struct Size { slot: u32, height: f32 }
 
 pub fn View.feed<Msg>(mut v: View<Msg>, key: str, count: u64, guess: |u64| -> f32, s: Style, body: |mut View<Msg>, u64| -> ()) {
+    v.draw_feed(key, count, guess, s, false, body)
+}
+
+pub fn View.feed_ahead<Msg>(mut v: View<Msg>, key: str, count: u64, guess: |u64| -> f32, s: Style, body: |mut View<Msg>, u64| -> ()) {
+    v.draw_feed(key, count, guess, s, true, body)
+}
+
+priv fn View.draw_feed<Msg>(mut v: View<Msg>, key: str, count: u64, guess: |u64| -> f32, s: Style, ahead: bool, body: |mut View<Msg>, u64| -> ()) {
     let id = v.id(key)
     let s = v.between_bars(s)
     let list = v.open_scroll(key, s, ScrollOptions {}, false)
@@ -30,7 +40,7 @@ pub fn View.feed<Msg>(mut v: View<Msg>, key: str, count: u64, guess: |u64| -> f3
     v.set_bool(list, K_ON_LAYOUT, true)
     let i = v.known_scroll(id)
     if i == v.scrolls.len() { return }
-    if v.probe.kind == P_NONE { v.place_rows(i, count, guess, s) }
+    if v.probe.kind == P_NONE { v.place_rows(i, count, guess, s, ahead) }
     let anchor = v.scrolls[i].heights.anchor
     if anchor { v.set_json(list, K_MAINTAIN_VISIBLE_CONTENT_POSITION, "{\"minIndexForVisible\":0}") }
     let (near, far) = v.scrolls[i].drawn(count)
@@ -82,7 +92,7 @@ fn View.scroll_at<Msg>(v: View<Msg>, id: Id) -> u64 {
     v.scrolls.len()
 }
 
-priv fn View.place_rows<Msg>(mut v: View<Msg>, i: u64, count: u64, guess: |u64| -> f32, s: Style) {
+priv fn View.place_rows<Msg>(mut v: View<Msg>, i: u64, count: u64, guess: |u64| -> f32, s: Style, ahead: bool) {
     v.scrolls[i].turn = v.turn
     v.scrolls[i].count = count
     v.scrolls[i].top = s.above()
@@ -91,7 +101,7 @@ priv fn View.place_rows<Msg>(mut v: View<Msg>, i: u64, count: u64, guess: |u64| 
     v.scrolls[i].heights.rows.gap = s.between().to_f64()
     v.scrolls[i].heights.rows.fit(count, guess)
     v.scrolls[i].add_up()
-    if !v.scrolls[i].jump.on { v.scrolls[i].follow() }
+    if !v.scrolls[i].jump.on { v.scrolls[i].follow_feed(ahead) }
     v.leap(i)
     v.scrolls[i].hold(v.env.platform is .Ios)
     v.scrolls[i].settle()
@@ -132,6 +142,17 @@ fn Scroll.holds(s: Scroll, rows: (u64, u64), top: f32, bottom: f32) -> bool {
     (rows.0 == 0 || s.top + s.place(rows.0) <= top) && (rows.1 >= s.count || s.top + s.place(rows.1) >= bottom)
 }
 
+priv fn Scroll.follow_feed(mut s: Scroll, ahead: bool) {
+    let y = s.within(s.y)
+    if !ahead { s.heights.lead = 0.0 }
+    else if y != s.heights.previous { s.heights.lead = y - s.heights.previous }
+    let delta = std.f32.max(0.0 - s.height, std.f32.min(s.heights.lead, s.height))
+    s.heights.previous = y
+    let (first, last) = s.reach(std.f32.min(y, y + delta), std.f32.max(y, y + delta))
+    s.first = first
+    s.last = last
+}
+
 fn Scroll.follow(mut s: Scroll) {
     let y = s.within(s.y)
     let (first, last) = if s.row > 0.0 { s.window() } else { s.reach(y, y) }
@@ -159,6 +180,7 @@ priv fn Scroll.learn(mut s: Scroll, row: u64, height: f32) {
     if by < 0.01 && by > -0.01 { return }
     if s.top + s.place(row) + old.to_f32() <= s.y {
         s.y += by.to_f32()
+        s.heights.previous += by.to_f32()
         s.heights.slid += by.to_f32()
     }
     s.heights.rows.grow(row, by)

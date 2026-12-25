@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Replay Lab",
+    "slug": "replay-lab",
+    "ios": { "bundleIdentifier": "dev.erkamyaman.bloodnative.replay" },
+    "android": { "package": "dev.erkamyaman.bloodnative.replay" },
+    "plugins": ["blood-native"]
+  }
+}

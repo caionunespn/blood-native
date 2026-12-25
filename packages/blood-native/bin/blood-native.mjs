@@ -11,6 +11,8 @@ const HELP = `Write iOS and Android apps in Blood.
   blood-native test [...]       run the app's tests with blood test
   blood-native web              open the app in a browser, reloads when you save
   blood-native export <folder>  write the browser version to a folder
+  blood-native replay <trace>   replay a local UI trace (--minimize, --out file or --mcp)
+  blood-native module <json>    print a typed Blood module from a contract
   blood-native doctor           check what this computer needs
   blood-native sync             write the Blood workspace, for your editor
 
@@ -44,6 +46,16 @@ const commands = {
     const folder = resolve(positionals[0])
     createApp(folder, { install: values.install, say })
     say(`\nMade ${basename(folder)}. Next:\n\n  cd ${quoted(positionals[0])}${values.install ? '' : '\n  npm install'}\n  npx expo start\n`)
+  },
+
+  async module() {
+    const { printModule } = await import('../tools/module.mjs')
+    printModule(rest)
+  },
+
+  async replay() {
+    const { runReplay } = await import('../tools/replay.mjs')
+    await runReplay(rest)
   },
 
   async test() {

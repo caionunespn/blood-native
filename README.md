@@ -127,6 +127,14 @@ test "a tap counts" {
 }
 ```
 
+## Debug a screen
+
+[Run the replay playground](docs/REPLAY.md) to reproduce a stale reply, step back through the interaction and turn seven taps into a five-step failing Blood test. You can also inspect a saved trace from an MCP client.
+
+- [Inspect renders and recover state after an edit](docs/DEVTOOLS.md)
+- [Generate typed bindings for Expo modules](docs/MODULES.md)
+- [Tune variable-height feeds and interrupt springs](docs/LISTS_AND_MOTION.md)
+
 ## Hot reload
 
 <p align="center">
