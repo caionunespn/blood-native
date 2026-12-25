@@ -724,6 +724,16 @@ test "a long press asks before it removes" {
 
 `Test.open_in` takes an `Env`, for dark mode, Android or a small phone.
 
+Maestro, Detox and Appium test the app on a phone and find a view by its id. `v.test_id` gives one to the view it is called in, and the browser preview writes it as `data-testid`:
+
+```blood
+v.col("save", native.Style { padding: 16.0 }) { v =>
+    v.on_press(.Save)
+    v.test_id("save")
+    v.text("label", "Save", native.Style {})
+}
+```
+
 ## Release
 
 ```sh
