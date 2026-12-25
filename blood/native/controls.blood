@@ -366,7 +366,7 @@ priv fn View.window<Msg>(mut v: View<Msg>, id: Id, count: u64, row: f32, top: f3
     if v.probe.kind == P_NONE {
         v.scrolls[i].turn = v.turn
         v.scrolls[i].count = count
-        v.scrolls[i].row = row
+        v.scrolls[i].size_rows(row)
         v.scrolls[i].top = top
         v.scrolls[i].whole = top + count.to_f32() * row + bottom
         if !v.scrolls[i].jump.on { v.scrolls[i].follow() }

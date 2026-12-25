@@ -287,6 +287,8 @@ v.refresh("pull", s.busy, BLOOD, .Refresh) { v =>
 
 A row's path has its number in it: `pull/people/3/person`.
 
+Switching between `v.list` and `v.feed` or `v.feed_ahead` with the same key keeps the scroll offset and discards the old row measurements. A different row may be visible at that offset.
+
 In a chat or a feed every row has its own height. `v.feed` is the list for that. A row is as tall as what you draw in it, and you give a guess for each one:
 
 ```blood

@@ -2,6 +2,15 @@ namespace native
 
 priv const SPARE_ROWS: u64 = 6
 
+fn Scroll.size_rows(mut s: Scroll, row: f32) {
+    if (s.row > 0.0) != (row > 0.0) {
+        s.jump = Jump {}
+        s.heights = Heights { whole: s.whole, previous: s.y }
+        s.tail = 0.0
+    }
+    s.row = row
+}
+
 pub fn Scroll.window(s: Scroll) -> (u64, u64) {
     if s.count == 0 || s.row <= 0.0 { return (0, 0) }
     let top = s.row_at(s.within(s.y))

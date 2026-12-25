@@ -52,3 +52,54 @@ test "a feed looks ahead at most one screen and reverses on the next draw" {
         assert t.has("rows/0") && !t.has("rows/7")
     }
 }
+
+struct Sizing { fixed: bool, ahead: bool }
+
+@derive(Eq)
+enum SizingMsg { Toggle }
+
+priv fn on_sizing(mut s: Sizing, move _: SizingMsg, mut _: Cmds<SizingMsg>) {
+    s.fixed = !s.fixed
+}
+
+priv fn draw_sizing(s: Sizing, mut v: View<SizingMsg>) {
+    if s.fixed {
+        v.list("rows", 1000, 40.0, Style {}) { v, i => v.text("text", "$i", Style {}) }
+    } else if s.ahead {
+        v.feed_ahead("rows", 1000, { _ => 100.0 }, Style {}) { v, i => v.text("text", "$i", Style {}) }
+    } else {
+        v.feed("rows", 1000, { _ => 100.0 }, Style {}) { v, i => v.text("text", "$i", Style {}) }
+    }
+    v.button("switch", "Switch", .Toggle, Style {})
+}
+
+test "a fixed list can become a measured feed at the same offset" {
+    for platform in [Platform.Ios, .Android] {
+        for ahead in [false, true] {
+            let t = Test.open_in<Sizing, SizingMsg>(Sizing { fixed: true, ahead }, Env { platform, height: 400.0 }, draw_sizing, on_sizing)
+            t.scroll_to("rows", 4000.0)
+            assert t.has("rows/100")
+            t.tap("switch")
+            assert t.has("rows/40") && !t.has("rows/100")
+            assert t.app.view.scrolls[0].whole == 100_000.0
+            t.tap("switch")
+            assert t.has("rows/100") && !t.has("rows/40")
+        }
+    }
+}
+
+test "a measured feed releases old heights when it becomes a fixed list" {
+    for platform in [Platform.Ios, .Android] {
+        for ahead in [false, true] {
+            let t = Test.open_in<Sizing, SizingMsg>(Sizing { fixed: false, ahead }, Env { platform, height: 400.0 }, draw_sizing, on_sizing)
+            t.scroll_to("rows", 4000.0)
+            assert t.has("rows/40")
+            t.tap("switch")
+            assert t.has("rows/100") && !t.has("rows/40")
+            assert t.app.view.scrolls[0].heights.rows.sums.is_empty()
+            assert t.app.view.scrolls[0].whole == 40_000.0
+            t.tap("switch")
+            assert t.has("rows/40") && !t.has("rows/100")
+        }
+    }
+}
