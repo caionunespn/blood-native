@@ -12,7 +12,7 @@ export function timeline(samples: StepSample[], selected?: number) {
   return { current, rows: rows.reverse() }
 }
 
-export function inspect(history: () => StepSample[], profile: (limit?: number) => void) {
+export function inspect(history: () => StepSample[], profile: (limit?: number) => void, generation: () => number) {
   const panel = document.createElement('aside')
   panel.id = 'bn-inspect'
   panel.setAttribute('aria-label', 'Blood Native inspector')
@@ -69,10 +69,12 @@ body:has(#bn-inspect) { grid-template-columns: 393px minmax(365px, 485px); justi
   let frozen: StepSample[] | undefined
   let selected: number | undefined
   let last: StepSample | undefined
+  let recorded = generation()
 
   const countLabel = (n: number, label: string) => n + ' ' + label + (n === 1 ? '' : 's')
 
   function draw(samples: StepSample[]) {
+    recorded = generation()
     last = samples.at(-1)
     const { current, rows } = timeline(samples, selected)
     panel.querySelector('small')!.textContent = rows.length + ' / 120 steps'
@@ -127,7 +129,14 @@ body:has(#bn-inspect) { grid-template-columns: 393px minmax(365px, 485px); justi
   profile(120)
   draw([])
   window.setInterval(() => {
-    if (frozen || document.hidden || list.contains(document.activeElement)) return
+    if (document.hidden) return
+    if (recorded !== generation()) {
+      frozen = selected = undefined
+      pause.textContent = 'Pause'
+      draw(history())
+      return
+    }
+    if (frozen || list.contains(document.activeElement)) return
     const samples = history()
     const next = samples.at(-1)
     if (next?.step !== last?.step || next?.engineMs !== last?.engineMs || next?.hostMs !== last?.hostMs) draw(samples)
