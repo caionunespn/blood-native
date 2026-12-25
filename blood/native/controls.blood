@@ -266,6 +266,7 @@ priv fn View.over_zero<Msg>(mut v: View<Msg>, i: u32) -> bool {
         if v.scrolls[at].id == id {
             if v.probe.kind == P_NONE {
                 v.scrolls[at].turn = v.turn
+                v.scrolls[at].page = true
                 v.scrolls[at].head = v.head
                 v.scrolls[at].foot = v.env.bottom
             }
@@ -311,6 +312,17 @@ fn View.open_content<Msg>(mut v: View<Msg>, s: Style, across: bool) -> u32 {
     let i = v.wrap("~content", if across && android { V_HSCROLL_CONTENT_ANDROID } else { V_VIEW }, s.content_part(dir))
     v.set_bool(i, K_COLLAPSABLE, false)
     i
+}
+
+pub fn View.scroll_y<Msg>(mut v: View<Msg>, key: str) -> f32 {
+    let id = v.id(key)
+    let at = v.known_scroll(id)
+    if at == v.scrolls.len() { return 0.0 }
+    if v.probe.kind == P_NONE {
+        v.scrolls[at].turn = v.turn
+        v.scrolls[at].observed = v.turn
+    }
+    v.scrolls[at].y
 }
 
 pub fn View.scroll<Msg>(mut v: View<Msg>, key: str, s: Style, body: |mut View<Msg>| -> ()) {
