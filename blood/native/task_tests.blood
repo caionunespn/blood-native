@@ -34,3 +34,40 @@ test "same-key calls cannot move a field boundary and keep the previous task" {
         assert t.app.state.answers == if complete { 2 } else { 1 }
     }
 }
+
+enum StorageMsg { Forget, Loaded(bool, str), Link(str) }
+struct StorageState { name: str = "my\"list", ready: bool = false, found: bool = false, value: str = "", link: str = "" }
+
+priv fn draw_storage(s: StorageState, mut v: View<StorageMsg>) {
+    v.button("forget", "Forget", .Forget, Style {})
+    if !s.ready { v.load(s.name) { move r => .Loaded(r.ok, r.body.clone()) } }
+    v.on_link { move url => .Link(move url) }
+}
+
+priv fn on_storage(mut s: StorageState, move msg: StorageMsg, mut cmds: Cmds<StorageMsg>) {
+    match move msg {
+        .Forget => { cmds.forget(s.name); s.ready = false }
+        .Loaded(ok, body) => { s.ready = true; s.found = ok; s.value = move body }
+        .Link(url) => { s.link = move url }
+    }
+}
+
+test "loading and forgetting a saved name use JSON quoting and deliver replies" {
+    let t = Test.open<StorageState, StorageMsg>(StorageState {}, draw_storage, on_storage)
+    assert t.called("storage", "load") == "[\"my\\\"list\"]"
+    t.reply("storage", 200, "Ada")
+    assert t.app.state.found && t.app.state.value == "Ada"
+    t.tap("forget")
+    assert t.called("storage", "remove") == "[\"my\\\"list\"]"
+    assert t.called("storage", "load") == "[\"my\\\"list\"]"
+    t.reply("storage", 404, "")
+    assert !t.app.state.found && t.app.state.value.is_empty()
+}
+
+test "a saved name does not share the on_link task's reply" {
+    let t = Test.open<StorageState, StorageMsg>(StorageState { name: "on_link" }, draw_storage, on_storage)
+    t.reply("storage", 200, "saved")
+    t.open_link("demo://people")
+    assert t.app.state.value == "saved"
+    assert t.app.state.link == "demo://people"
+}

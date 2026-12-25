@@ -6,7 +6,8 @@ import { goTo } from './react-native.mts'
 const main = 'documents/blood-native.json'
 const pending = `${main}.pending`
 let next = 0
-const fresh = async () => (await import(`../src/services.ts?storage=${next++}`)).store
+const freshServices = () => import(`../src/services.ts?storage=${next++}`)
+const fresh = async () => (await freshServices()).store
 const setup = (t: TestContext, initial: Record<string, string> = {}) => {
   files.clear()
   for (const [path, value] of Object.entries(initial)) files.set(path, value)
@@ -156,4 +157,34 @@ test('leaving with nothing to save writes nothing', async (t) => {
   t.after(() => goTo('active'))
   goTo('background')
   assert.equal(files.size, 0)
+})
+
+test('forgetting a saved name removes it immediately and after reopening', async (t) => {
+  setup(t, { [main]: JSON.stringify({ keep: 'yes', 'my"list': 'saved before' }) })
+  const { Services, store } = await freshServices()
+  const services = new Services()
+  const read = (name: string) => new Promise((done) =>
+    services.call('storage', 'load', JSON.stringify([name]), (...reply: unknown[]) => done(reply)))
+  const change = (method: string, args: string[]) =>
+    services.call('storage', method, JSON.stringify(args), (_ok: boolean, _status: number, why: string) => assert.fail(why))
+  assert.deepEqual(await read('my"list'), [true, 200, 'saved before'])
+  for (const name of ['my"list', 'constructor', '__proto__']) {
+    const afterSave = read(name)
+    change('set', [name, ''])
+    assert.deepEqual(await afterSave, [true, 200, ''])
+    const afterForget = read(name)
+    change('remove', [name])
+    assert.deepEqual(await afterForget, [false, 404, ''])
+    change('remove', [name])
+  }
+  const atDelivery = new Promise<[string, string | undefined]>((done) =>
+    services.call('storage', 'load', '["keep"]', (_ok: boolean, _status: number, body: string) => done([body, store.get('keep')])))
+  queueMicrotask(() => change('set', ['keep', 'updated']))
+  const [body, current] = await atDelivery
+  assert.equal(body, current)
+  await wait(150)
+  assert.deepEqual(saved(), { keep: 'updated' })
+  const reopened = await fresh()
+  assert.equal(reopened.get('my"list'), undefined)
+  assert.equal(reopened.get('keep'), 'updated')
 })

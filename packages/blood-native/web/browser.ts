@@ -1,6 +1,7 @@
 import type { Answer, Device, FoundView, Insets, Measured, Stop, Subscription } from '../src/device'
 import { Modules, text, type Method, type Module } from '../src/modules'
 import type { Writer } from '../src/wire'
+import { loadSaved } from '../src/storage'
 import { BOX } from './dom'
 
 const SCALES = [2, 3, 4]
@@ -15,8 +16,12 @@ const builtIn: Record<string, Method> = {
       .catch((error) => answer(false, 0, text(error)))
     return () => abort.abort()
   },
+  'storage.load': loadSaved((name) => localStorage.getItem(`blood-native:${name}`)),
   'storage.set'([name, value]) {
     localStorage.setItem(`blood-native:${name}`, value)
+  },
+  'storage.remove'([name]) {
+    localStorage.removeItem(`blood-native:${name}`)
   },
   'storage.get'([name], answer) {
     const value = localStorage.getItem(`blood-native:${name}`)
