@@ -199,6 +199,35 @@ test "a screen reader stops at a label, unless it would hide a button" {
     }
 }
 
+priv fn draw_hints(s: Form, mut v: View<FormMsg>) {
+    v.row("person", Style {}) { v =>
+        v.on_press(.Wifi(!s.wifi))
+        v.label("Ada")
+        if !s.wifi { v.hint("Opens the page of this person") }
+    }
+    v.scroll("story", Style {}) { v =>
+        v.label("Story")
+        v.hint("Scrolls to the end")
+        v.text("start", "Once upon a time", Style {})
+    }
+    v.col("quiet", Style {}) { v => v.hint("Does nothing yet") }
+}
+
+test "a hint says what a press does until it is taken away" {
+    for platform in [Platform.Ios, Platform.Android] {
+        let t = Test.open_in<Form, FormMsg>(Form {}, Env { platform }, draw_hints, on_form)
+        assert t.prop("person", "accessibilityLabel") == "Ada"
+        assert t.prop("person", "accessibilityHint") == "Opens the page of this person"
+        assert t.prop("story/~content", "accessibilityLabel") == "Story"
+        assert t.prop("story/~content", "accessibilityHint") == "Scrolls to the end"
+        assert t.prop("quiet", "accessibilityHint") == "Does nothing yet"
+        assert t.prop("quiet", "accessible") == ""
+        t.tap("person")
+        assert t.prop("person", "accessibilityLabel") == "Ada"
+        assert t.prop("person", "accessibilityHint") == ""
+    }
+}
+
 priv fn draw_test_ids(s: Form, mut v: View<FormMsg>) {
     v.col("save", Style {}) { v =>
         v.on_press(.Save)

@@ -172,11 +172,12 @@ v.row("story", native.Style { padding: 16.0, press_opacity: 0.5 }) { v =>
     v.on_press(.Open(7))
     v.on_long_press(.Share(7))
     v.role(.Link)
+    v.hint("Opens the story")
     v.text("title", "Any view can be pressed", native.Style { font_size: 17.0 })
 }
 ```
 
-`press_opacity`, `press_scale` and `press_background` apply while a finger is on the view, and `v.pressed()` tells you the same thing for anything else. `v.role` and `v.label` are what a screen reader says. A view that can be pressed is a button to it, unless you give it another role.
+`press_opacity`, `press_scale` and `press_background` apply while a finger is on the view, and `v.pressed()` tells you the same thing for anything else. `v.role` and `v.label` are what a screen reader says. A view that can be pressed is a button to it, unless you give it another role. `v.hint` says what a press does, and is read after the label.
 
 A label is read instead of everything inside the view, which suits a chart or a rating:
 

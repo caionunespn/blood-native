@@ -363,6 +363,7 @@ export class DomFabric {
     if (pressable(props)) element.tabIndex = 0
     else element.removeAttribute('tabindex')
     say(element, 'aria-label', props.accessibilityLabel)
+    say(element, 'aria-description', props.accessibilityHint)
     for (const key of Object.keys(family.style)) if (!(key in next)) put(element, key, '')
     for (const [key, value] of Object.entries(next)) if (family.style[key] !== value) put(element, key, value)
     family.style = next
