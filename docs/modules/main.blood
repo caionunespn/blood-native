@@ -29,7 +29,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
 }
 
 priv fn format_level(level: f64) -> str {
-    if level < 0.0 || level > 1.0 { "Unknown" } else { "${(level * 100.0).to_u32()}%" }
+    if level < 0.0 || level > 1.0 { "Unknown" } else { "${(level * 100.0 + 0.5).to_u32()}%" }
 }
 
 pub fn draw(s: State, mut v: native.View<Msg>) {
@@ -39,6 +39,7 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
 }
 
 test "a simulated battery reports its level" {
+    assert format_level(0.29) == "29%"
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     assert t.called("ExpoBattery", "getBatteryLevelAsync") == "[]"
     t.reply("ExpoBattery", 200, "0.75")
