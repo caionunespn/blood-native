@@ -24,7 +24,9 @@ jobs:
           node-version: 26
           cache: npm
       - name: Install Blood
-        run: curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/aca318dd3399d2e5fd63f1c4ac201eb34419c615/tools/install/install.sh | sh -s -- --version 0.0.23
+        run: |
+          curl -fsSL --retry 4 --retry-delay 3 -o "$RUNNER_TEMP/install-blood.sh" https://raw.githubusercontent.com/anomalyco/blood/aca318dd3399d2e5fd63f1c4ac201eb34419c615/tools/install/install.sh
+          sh "$RUNNER_TEMP/install-blood.sh" --version 0.0.23
       - name: Install a clang for WebAssembly
         run: sudo apt-get update && sudo apt-get install -y clang lld
       - run: npm ci
