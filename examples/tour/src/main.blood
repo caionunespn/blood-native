@@ -2,6 +2,9 @@ namespace app
 
 @derive(Eq, std.Json)
 pub struct State {
+    person: str = ""
+    job: str = ""
+    show_job: bool = true
     surface: str = ""
     phase: u64 = 0
     started: bool = false
@@ -37,6 +40,13 @@ pub struct State {
 
 @derive(Eq)
 pub enum Msg {
+    Person(str)
+    Job(str)
+    ShowJob(bool)
+    NextField
+    Done
+    ShareBadge
+    ResetBadge
     Ready
     Intro(str)
     FilmReady
@@ -78,13 +88,38 @@ pub enum Msg {
     Loosen(f32)
 }
 
-pub const PAGES: [str; 13] = ["SPRINGS", "LISTS", "SHEETS", "STYLE", "SCREENS", "HAPTICS", "EVENTS", "VIDEO", "TABS", "FEED", "CARDS", "PULSE", "LIQUID"]
+pub const PAGES: [str; 14] = ["SPRINGS", "LISTS", "SHEETS", "STYLE", "SCREENS", "HAPTICS", "EVENTS", "VIDEO", "TABS", "FEED", "CARDS", "PULSE", "LIQUID", "CONTROLS"]
 const TABS: i64 = 8
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
     match move msg {
         .Navigate(request) => { cmds.call("liquid", "navigate", "[$request]") }
         .Liquid(data) => { s.surface = move data }
+        .Person(name) => { s.person = move name }
+        .Job(job) => { s.job = move job }
+        .NextField => { cmds.focus("nav/page/page/role") }
+        .Done => { cmds.blur() }
+        .ShowJob(show) => {
+            s.show_job = show
+            cmds.haptic(.Select)
+        }
+        .ShareBadge => {
+            cmds.blur()
+            if s.person.is_empty() {
+                cmds.focus("nav/page/page/name")
+            } else {
+                cmds.haptic(.Light)
+                let text = if s.show_job && !s.job.is_empty() { "${s.person} · ${s.job}" } else { s.person.clone() }
+                cmds.share(text)
+            }
+        }
+        .ResetBadge => {
+            s.person = ""
+            s.job = ""
+            s.show_job = true
+            cmds.blur()
+            cmds.haptic(.Select)
+        }
         .Ready => { s.ready = true }
         .Intro(args) => { if !s.entered { s.intro = move args } }
         .FilmReady => {
@@ -201,7 +236,7 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
         }
         if s.open < 0 { return }
         let page = s.open.to_u64()
-        let bar = native.Screen { tint: look.blood, background: look.paper }
+        let bar = native.Screen { bar: look.paper, tint: look.blood, background: look.paper }
         v.screen("page", bar) { v =>
             v.on_back(.Close)
             match page {
@@ -215,6 +250,7 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 7 => video(s, mut v, look)
                 8 => tabs(s, mut v, look)
                 9 => feed(s, mut v, look)
+                13 => controls(s, mut v, look)
                 12 => liquid(s, mut v, look)
                 11 => pulse(s, mut v, look)
                 _ => cards(s, mut v, look)
@@ -227,7 +263,7 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
             }
         }
         if s.sheet {
-            v.screen("sheet", native.Screen { presentation: .Sheet, half: true }) { v =>
+            v.screen("sheet", native.Screen { presentation: .Sheet, half: true, background: look.paper }) { v =>
                 v.on_back(.Sheet(false))
                 form(s, mut v, look)
             }

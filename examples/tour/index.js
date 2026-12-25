@@ -1,6 +1,8 @@
-import { TurboModuleRegistry } from 'react-native'
+import { StatusBar, TurboModuleRegistry } from 'react-native'
 import { services } from 'blood-native'
 import 'blood-native/entry'
+
+StatusBar.setBarStyle('light-content')
 
 services.add('fonts', { load: () => require('expo-font').loadAsync({ Anton: require('./assets/Anton.ttf') }) })
 services.add('heart', {

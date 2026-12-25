@@ -6,6 +6,8 @@ For a development preview, change to `examples/tour` and run `npm start -- --go 
 
 The first screen plays the launch title with a short chime once. The wordmark stays in place while the drop from the closing shot repeats with a soft sound from the Liquid synth. Reduce Motion and builds without Expo Video use the still mark. Tap **Explore demos** to open the menu. A link such as `tour://liquid` opens its demo directly. Going back returns to the menu.
 
+Open **Controls** to type a name and role, toggle the role on the badge, and preview the system share sheet. Reset clears both fields.
+
 Open **Pulse**. Slowly slide up over the drop to open the iris. Slide down to reverse. Tap the artwork or Morph to move one pose forward with a selection haptic. Back out and reopen to reset. Enable Reduce Motion for discrete poses. Try Cards for a throw gesture, Sheets for native inputs, and Lists for a jump to row 5,000.
 
 The drop takes inspiration from [Blood’s interactive WebAssembly demo](https://blood-lang.org/). Pulse uses 24 native shapes and springs. [Its source](src/pulse.blood) shows how to drive them from a vertical scroll offset.

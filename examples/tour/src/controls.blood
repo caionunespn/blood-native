@@ -1,0 +1,24 @@
+namespace app
+
+pub fn controls(s: State, mut v: native.View<Msg>, look: Look) {
+    let field = native.Style { height: 50.0, radius: 12.0, padding_x: 14.0, font_size: 17.0, color: look.ink, border_width: 1.0, border_color: look.line }
+    let input = native.Field { capitalize: .Words, autocorrect: false, max_length: 36, tint: look.blood }
+    v.scroll("page", native.Style { gap: 14.0, padding_bottom: v.env.bottom + 28.0, ..PAGE }) { v =>
+        v.text("heading", "Buttons & inputs", native.Style { font_size: 32.0, weight: .Bold, color: look.ink })
+        v.col("badge", native.Style { height: 160.0, padding: 20.0, radius: 20.0, background: look.blood, gradient_to: look.deep, gradient_angle: 120.0, gap: 6.0 }) { v =>
+            v.text("brand", "BLOOD NATIVE", native.Style { font: .Mono, font_size: 12.0, letter_spacing: 1.6, color: native.WHITE })
+            v.space("spacer", native.Style { flex: 1.0 })
+            v.lines("person", if s.person.is_empty() { "Your name" } else { s.person.clone() }, 1, native.Style { font_size: 30.0, weight: .Bold, color: native.WHITE })
+            if s.show_job {
+                v.lines("job", if s.job.is_empty() { "Your role" } else { s.job.clone() }, 1, native.Style { font_size: 17.0, color: native.WHITE })
+            }
+        }
+        v.field("name", s.person, native.Field { placeholder: "Your name", return_key: .Next, ..input }, native.Style { border_color: if v.focused("name") { look.blood } else { look.line }, ..field }) { move t => .Person(move t) }
+        v.on_submit(.NextField)
+        v.field("role", s.job, native.Field { placeholder: "Your role", return_key: .Done, ..input }, native.Style { border_color: if v.focused("role") { look.blood } else { look.line }, ..field }) { move t => .Job(move t) }
+        v.on_submit(.Done)
+        option(mut v, "show", "Show role", s.show_job, look) { on => .ShowJob(on) }
+        v.button("share", if s.person.is_empty() { "Enter your name" } else { "Share details" }, .ShareBadge, look.button())
+        v.button("reset", "Reset", .ResetBadge, native.Style { padding_y: 12.0, color: look.blood, font_size: 17.0, weight: .Semibold })
+    }
+}

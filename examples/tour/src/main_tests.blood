@@ -219,3 +219,25 @@ test "only the drop repeats after the title settles" {
     assert !t.has(drip)
     assert !t.has(film)
 }
+
+test "controls update a badge, share only on request and reset" {
+    for platform in [native.Platform.Ios, .Android] {
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform, dark: true }, draw, on)
+        t.reply("fonts", 200, "")
+        t.tap("nav/home/cover/start")
+        t.tap("nav/home/page/13")
+        let path = "nav/page/page"
+        t.type_text("$path/name", "Ada")
+        t.type_text("$path/role", "Engineer")
+        assert t.text("$path/badge/person") == "Ada"
+        assert t.text("$path/badge/job") == "Engineer"
+        t.flip("$path/show/on", false)
+        assert !t.has("$path/badge/job")
+        t.tap("$path/share")
+        assert t.called("share", "text").contains("Ada")
+        assert !t.called("share", "text").contains("Engineer")
+        t.tap("$path/reset")
+        assert t.text("$path/badge/person") == "Your name"
+        assert t.has("$path/badge/job")
+    }
+}

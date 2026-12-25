@@ -13,11 +13,7 @@ pub struct Look {
 
 pub fn Look.of(mut v: native.View<Msg>) -> Look {
     let anton = v.font("Anton")
-    if v.env.dark {
-        Look { paper: native.rgb(0x0C0607), ink: native.rgb(0xFBE9EB), soft: native.rgb(0xA8979A), line: native.rgb(0x33262A), blood: native.rgb(0xE8233F), deep: native.rgb(0x7A0C1E), anton }
-    } else {
-        Look { paper: native.rgb(0xFFFFFF), ink: native.rgb(0x16090C), soft: native.rgb(0x75666A), line: native.rgb(0xEADDE0), blood: native.rgb(0xC4122F), deep: native.rgb(0x7A0C1E), anton }
-    }
+    Look { paper: native.rgb(0x000000), ink: native.rgb(0xFBE9EB), soft: native.rgb(0xA8979A), line: native.rgb(0x33262A), blood: native.rgb(0xE8233F), deep: native.rgb(0x7A0C1E), anton }
 }
 
 pub const PAGE: native.Style = native.Style { flex: 1.0, padding_x: 24.0, padding_top: 4.0 }

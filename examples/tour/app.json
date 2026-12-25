@@ -4,7 +4,8 @@
     "slug": "blood-native",
     "version": "1.0.0",
     "orientation": "default",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000000",
     "scheme": "tour",
     "ios": {
       "bundleIdentifier": "dev.erkamyaman.bloodnative.tour",
