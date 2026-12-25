@@ -3,7 +3,7 @@ namespace native
 priv const ROUNDS: u32 = 8
 
 @derive(Copy)
-pub struct Goal { id: Id, row: u64, y: f32 }
+pub struct Goal { id: Id, row: u64, y: f32, animated: bool = true }
 
 @derive(Copy)
 pub struct Jump {
@@ -38,8 +38,8 @@ priv fn Scroll.leap(mut s: Scroll, goal: Goal, android: bool) {
     let far = apart(rest, s.y) > s.height * 2.0
     let from = if !far { s.y } else if rest > s.y { rest - s.height } else { rest + s.height }
     let (first, last) = s.reach(std.f32.min(from, rest), std.f32.max(from, rest))
-    let end = from + s.height
-    let waits = android && far && (s.jump.waits || end > s.heights.whole)
+    let end = if goal.animated { from + s.height } else { std.f32.min(rest + s.height, s.whole) }
+    let waits = android && (far || !goal.animated) && (s.jump.waits || end > s.heights.whole)
     let room = if waits { std.f32.max(end + 1.0 - s.whole + s.heights.slid, 0.0) } else { 0.0 }
     s.jump = Jump { on: true, starts: !waits, waits, room, far, row, y, from, to, rest, first, last }
 }
@@ -65,7 +65,8 @@ priv fn Scroll.lost(s: Scroll) -> bool {
     !s.holds(near, y, y + s.height) && !s.holds(far, y, y + s.height)
 }
 
-fn Runtime.scroll<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>, goal: Goal, x: f32, animated: bool, asked: bool) {
+fn Runtime.scroll<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>, goal: Goal, x: f32, asked: bool) {
+    let animated = goal.animated
     let i = r.view.scroll_at(goal.id)
     if i == r.view.scrolls.len() || !r.view.scrolls[i].jump.on {
         if !animated {

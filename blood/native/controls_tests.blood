@@ -336,7 +336,7 @@ test "a short jump is one command and draws the rows on the way" {
 }
 
 @derive(Eq)
-enum Move { Slide, Jump }
+enum Move { Slide, Jump, Append }
 
 priv fn draw_offsets(s: Long, mut v: View<Move>) {
     v.strip("cards", Style {}, ScrollOptions {}) { v => v.text("card", "Card", Style { width: 1200.0 }) }
@@ -344,11 +344,16 @@ priv fn draw_offsets(s: Long, mut v: View<Move>) {
     v.list("rows", s.count, 50.0, Style {}) { v, i => v.text("t", "$i", Style {}) }
     v.button("slide", "Slide", .Slide, Style {})
     v.button("jump", "Jump", .Jump, Style {})
+    v.button("append", "Append", .Append, Style {})
 }
 
 priv fn on_offsets(mut s: Long, move msg: Move, mut cmds: Cmds<Move>) {
     match move msg {
         .Slide => cmds.slide_to("cards", 240.0)
+        .Append => {
+            s.count += 20
+            cmds.jump_to("rows", 9800.0)
+        }
         .Jump => {
             cmds.jump_to("cards", 80.0)
             cmds.jump_to("page", 320.0)
@@ -371,6 +376,17 @@ test "a strip slides sideways and each view jumps on its own axis" {
         assert t.screen.commands[2] == "$page scrollTo [0.0,320.0,false]"
         assert t.screen.commands[3] == "$rows scrollTo [0.0,250000.0,false]"
         assert t.has("rows/5000")
+    }
+}
+
+test "an instant jump waits for appended rows on Android" {
+    for platform in [Platform.Ios, .Android] {
+        let t = Test.open_in<Long, Move>(Long { count: 200 }, Env { platform }, draw_offsets, on_offsets)
+        t.tap("append")
+        assert t.screen.commands.len() == if platform is .Android { 0 } else { 1 }
+        t.settle()
+        assert t.screen.commands.len() == 1
+        assert t.screen.commands[0].ends_with("scrollTo [0.0,9800.0,false]")
     }
 }
 
