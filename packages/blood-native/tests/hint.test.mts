@@ -20,7 +20,8 @@ test('a hint describes a view in the browser until it is taken away', (t) => {
   Object.assign(globalThis, { document: { createElement: () => new Element() }, addEventListener: () => {} })
   const root = new Element()
   const dom = new DomFabric(root as unknown as HTMLElement, { top: 0, bottom: 0 })
-  const person = dom.createNode(2, 'View', 1, { accessibilityLabel: 'Ada', accessibilityHint: 'Opens the page of this person' }, {})
+  const props = { accessible: true, collapsable: false, accessibilityRole: 'button', accessibilityLabel: 'Ada', accessibilityHint: 'Opens the page of this person' }
+  const person = dom.createNode(2, 'View', 1, props, {})
   dom.completeRoot(1, [person])
   const { attrs } = root.firstElementChild
   assert.equal(attrs.get('aria-label'), 'Ada')
