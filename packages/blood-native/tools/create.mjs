@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execSync, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -32,7 +32,7 @@ export function createApp(folder, { install, say }) {
   const id = idFrom(slug)
   cpSync(join(inRepository ? repository : own, 'template'), folder, {
     recursive: true,
-    filter: (path) => !/\/(LICENSE|node_modules|\.blood|\.blood-native|\.expo|workspace\.blood|package-lock\.json)$/.test(path),
+    filter: (path) => !/[/\\](LICENSE|node_modules|\.blood|\.blood-native|\.expo|workspace\.blood|package-lock\.json)$/.test(path),
   })
   renameSync(join(folder, 'gitignore'), join(folder, '.gitignore'))
 
@@ -56,12 +56,13 @@ export function createApp(folder, { install, say }) {
 
   if (!install) return
   say('Installing packages...')
-  const { status } = spawnSync('npm', ['install', '--no-audit', '--no-fund'], { cwd: folder, stdio: 'inherit' })
+  const { status } = spawnSync('npm install --no-audit --no-fund', { cwd: folder, shell: true, stdio: 'inherit' })
   if (status !== 0) throw new Error('npm install failed. Fix the message above, then run it again in the new folder.')
 }
 
 function packInto(folder) {
   mkdirSync(join(folder, 'vendor'), { recursive: true })
-  const packed = execFileSync('npm', ['pack', '--silent', '--pack-destination', join(folder, 'vendor')], { cwd: own, encoding: 'utf8' })
+  const env = { ...process.env, npm_config_pack_destination: join(folder, 'vendor') }
+  const packed = execSync('npm pack --silent', { cwd: own, env, encoding: 'utf8' })
   return `file:vendor/${packed.trim().split('\n').pop()}`
 }
