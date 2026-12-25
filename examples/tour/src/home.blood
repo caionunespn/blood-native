@@ -2,7 +2,7 @@ namespace app
 
 const ORDER: [u64; 12] = [11, 10, 0, 2, 1, 8, 3, 4, 5, 6, 7, 9]
 
-pub fn home(mut v: native.View<Msg>, look: Look) {
+pub fn home(mut v: native.View<Msg>, look: Look, visible: bool) {
     let top = v.env.top + 12.0
     let bottom = v.env.bottom + 8.0
     let share = (v.env.height - top - bottom - 38.0) / ORDER.len().to_f32()
@@ -19,10 +19,10 @@ pub fn home(mut v: native.View<Msg>, look: Look) {
                 v.on_press(.Open(i.to_i64()))
                 let held = v.pressed()
                 let color = if held || n == 0 { look.blood } else { look.ink }
-                let shift = if v.env.reduce_motion { 0.0 } else { v.spring_from("shift", -30.0 - n.to_f32() * 6.0, if held { 16.0 } else { 0.0 }, native.SNAPPY) }
+                let shift = if !visible || v.env.reduce_motion { 0.0 } else { v.spring_from("shift", -30.0 - n.to_f32() * 6.0, if held { 16.0 } else { 0.0 }, native.SNAPPY) }
                 v.text("name", PAGES[i], native.Style { font: look.anton, font_size: tall * 0.76, line_height: tall, color, move_x: shift })
                 let number = n + 1
-                v.text("index", if number < 10 { "0$number" } else { "$number" }, label)
+                v.text("index", if number < 10 { "0$number." } else { "$number." }, label)
             }
         }
     }

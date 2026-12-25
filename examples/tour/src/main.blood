@@ -155,7 +155,7 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
     v.on_leave(.Leave)
     v.on_return(.Return)
     v.stack("nav") { v =>
-        v.screen("home", native.Screen { header: false, background: look.paper }) { v => home(mut v, look) }
+        v.screen("home", native.Screen { header: false, background: look.paper }) { v => home(mut v, look, s.open < 0) }
         if s.open < 0 { return }
         let page = s.open.to_u64()
         let bar = native.Screen { tint: look.blood, background: look.paper }
