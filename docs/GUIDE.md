@@ -222,10 +222,14 @@ pub fn drag_tray(mut s: Tray, drag: native.Drag) {
 
 ```blood
 v.field("name", s.name, native.Field { placeholder: "Your name", capitalize: .Words, return_key: .Done, autofocus: true, tint: BLOOD }, native.Style { height: 52.0, padding_x: 14.0, radius: 12.0, background: CARD }) { move t => .Name(move t) }
+v.accessibility_label("Your name")
 v.on_submit(.Save)
 
 v.switch("news", s.news, BLOOD) { on => .News(on) }
+v.accessibility_label("News by email")
 ```
+
+Place `v.accessibility_label` immediately after a field or switch to give it a name for screen readers.
 
 A field shows what is in the state. To limit or change what people type, change it in `on`. The placeholder is a lighter shade of the text color, unless you set `placeholder_color`. `v.on_submit` belongs to the field right above it, and `v.focused("name")` says if the field has the keyboard.
 
@@ -254,6 +258,12 @@ v.image("map", "asset:map.png", .Contain, native.Style { height: 120.0 })
 
 `asset:map.png` is the file `assets/map.png`. Add `map@2x.png` and `map@3x.png` next to it for sharper screens.
 
+`v.icon` shows a picture in one color: everything in it that isn't transparent gets that color. One file is then enough for an icon that is grey, red when it is chosen and white in dark mode. The picture fits like `.Contain`. In the browser, remote icons need a server that allows cross-origin requests because the browser uses the image as a CSS mask. Use a bundled asset if you cannot configure the server.
+
+```blood
+v.icon("news", "asset:news.png", if s.place is .News { BLOOD } else { v.ink() }, native.Style { width: 24.0, height: 24.0 })
+```
+
 For vector graphics and icons, `v.svg` draws native SVG nodes (`v.path`, `v.circle`, `v.rect`, `v.line`, `v.svg_group`) backed by `react-native-svg` on iOS and Android and `<svg>` in the browser. Set `color` on `Svg` or `Style` to drive `.Current` (`currentColor`) brushes:
 
 ```blood
@@ -271,6 +281,8 @@ v.svg("heart", native.Svg { width: 24.0, height: 24.0, vb_width: 24.0, vb_height
 A shape takes the `fill` and `stroke` it does not set from its group, and is not drawn when no group sets them. New apps come with `react-native-svg`. An app made with 0.1.2 or older needs `npx expo install react-native-svg`.
 
 ## Scrolling and lists
+
+For a scroll-driven effect, read `v.scroll_y("track")` before drawing a vertical scroll view named `track` in the same scope. The value starts at zero and can go negative during overscroll. Reading it opts this draw into updates as the offset changes. Skip the read on screens that only need ordinary scrolling. [Pulse](../examples/tour/src/pulse.blood) maps each 180 points of travel to a new shape.
 
 `v.scroll` draws everything in it. `v.list` draws only the rows on screen and a few around them, so it can be as long as you like. Its rows all have the same height.
 
@@ -392,7 +404,7 @@ A page is drawn when its tab is opened for the first time. From then on it stays
 
 In a tab, `v.env.top` and `v.env.bottom` are the room for the status bar and the tab bar. On iOS the page reaches under the bar. On Android and in the browser it ends above the bar, so `v.env.bottom` is zero there. Android's bar moves up with the keyboard and takes the page along, so `v.env.keyboard` is zero there too. `v.on_back` in a tab is for Android's back button while no screen is open in that tab, for example to go to the first tab.
 
-`tint` is the color of the open tab, and `bar` the color of the bar. Without them the phone chooses, in light and dark mode. From iOS 26 the bar is glass and ignores `bar`.
+`tint` is the color of the open tab, `bar` the color of the bar, and `scheme` (`.Auto`, `.Light`, or `.Dark`) sets the bar's light or dark appearance. Without them the phone chooses, in light and dark mode. From iOS 26 the bar is glass and ignores `bar`.
 
 Give an app two to five tabs, and call `v.tab` directly in `v.tabs`. Android makes a new bar when a tab comes or goes, and then every page starts at its top.
 
@@ -427,6 +439,8 @@ priv fn on_away(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
 ```
 
 What counts is up to the phone. On an iPhone Control Center is not leaving, but the notifications are, once they cover the whole screen. On Android the notifications are not, but the share sheet is, because it is a screen of another app. In the browser preview the app leaves when its tab is hidden.
+
+The browser preview draws the whole phone smaller when the window is too low for it. `v.env.width` and `v.env.height` stay the same.
 
 If a request works on a phone but the browser preview says `Failed to fetch`, check the browser console for a CORS error. The browser can read a response from another origin only if the server allows it. If you control the server, configure it to allow the preview's origin with `Access-Control-Allow-Origin`. You can also try the request on a phone or in a simulator.
 
@@ -693,6 +707,7 @@ test "adding a person" {
 | Call | What it does |
 | --- | --- |
 | `tap`, `press`, `release` | Touch the view at a path |
+| `hold` | Press the view at a path long enough for a long press, and lift |
 | `press_with`, `release_with` | The same with one of several fingers, by number |
 | `drag(path, x, y, ms)` | Move a finger over a view and lift it |
 | `move_by(path, x, y, ms)`, `cancel` | A part of a drag, between `press` and `release`, and a finger the phone takes away |
@@ -708,14 +723,12 @@ test "adding a person" {
 | `view_event(path, event, body)` | Send an event of a native view, with its data as JSON |
 | `has`, `text`, `prop`, `sketch` | Look at the screen |
 
-A finger that stays for half a second is a long press. A question from `cmds.ask` is answered with the number of the choice, and the first one is 0:
+A finger that stays for half a second is a long press, and `hold` waits that long. A question from `cmds.ask` is answered with the number of the choice, and the first one is 0:
 
 ```blood
 test "a long press asks before it removes" {
     let t = native.Test.open<State, Msg>(State { people: ["Ada"] }, draw, on)
-    t.press("person")
-    t.wait(500.0)
-    t.release("person")
+    t.hold("person")
     assert t.app.state.people.len() == 1
     t.reply("alert", 1, "")
     assert t.app.state.people.len() == 0
@@ -723,6 +736,16 @@ test "a long press asks before it removes" {
 ```
 
 `Test.open_in` takes an `Env`, for dark mode, Android or a small phone.
+
+Maestro, Detox and Appium test the app on a phone and find a view by its id. `v.test_id` gives one to the view it is called in, and the browser preview writes it as `data-testid`:
+
+```blood
+v.col("save", native.Style { padding: 16.0 }) { v =>
+    v.on_press(.Save)
+    v.test_id("save")
+    v.text("label", "Save", native.Style {})
+}
+```
 
 ## Release
 

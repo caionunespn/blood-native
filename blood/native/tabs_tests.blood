@@ -17,10 +17,11 @@ struct Places {
     badge: str = ""
     tint: Color = Color { argb: 0 }
     bar: Color = Color { argb: 0 }
+    scheme: ColorScheme = .Auto
 }
 
 priv fn draw_places(s: Places, mut v: View<PlaceMsg>) {
-    v.tabs("tabs", Tabs { tint: s.tint, bar: s.bar }) { v =>
+    v.tabs("tabs", Tabs { tint: s.tint, bar: s.bar, scheme: s.scheme }) { v =>
         v.tab("home", Tab { title: "Home", symbol: "house.fill", icon: "home.png" }, s.at is .Home, .Show(.Home)) { v =>
             v.status_bar(.Light)
             let padding_top = v.env.top + 12.0
@@ -330,4 +331,20 @@ test "a tab that leaves takes the Android bar with it" {
     assert !android.has("tabs/me")
     assert android.has("tabs/list/rows/0")
     assert !android.has("tabs/list/rows/100")
+}
+
+test "tabs follow an explicit color scheme and return to the phone's" {
+    for platform in [Platform.Ios, Platform.Android] {
+        let t = places(platform, Places {})
+        assert t.prop("tabs", "colorScheme") == "inherit"
+        t.app.state.scheme = .Dark
+        t.redraw()
+        assert t.prop("tabs", "colorScheme") == "dark"
+        t.app.state.scheme = .Light
+        t.redraw()
+        assert t.prop("tabs", "colorScheme") == "light"
+        t.app.state.scheme = .Auto
+        t.redraw()
+        assert t.prop("tabs", "colorScheme") == "inherit"
+    }
 }

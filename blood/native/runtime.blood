@@ -48,6 +48,7 @@ pub struct Input {
 
 pub struct Runtime<S, Msg> {
     pub state: S
+    capture: Recorder = Recorder {}
     view: View<Msg>
     spare: View<Msg>
     slots: Slots = Slots {}
@@ -293,7 +294,10 @@ priv fn Runtime.timer<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Run
         let at = r.view.tree.find(r.press.id)
         if at == NONE { return }
         let m = r.view.tree.nodes[at.to_u64()].long_press
-        if m != NONE { r.dispatch(r.view.msgs[m.to_u64()].clone(), on) }
+        if m != NONE {
+            if r.view.capturing { r.capture.long_press(r.view.recorded_path(at), LONG_PRESS.to_u64()) }
+            r.dispatch(r.view.msgs[m.to_u64()].clone(), on)
+        }
         return
     }
     for i in 0..r.timers.len() {
@@ -514,7 +518,10 @@ priv fn Runtime.touch_end<S: std.Storable, Msg: std.Clone + std.Storable>(mut r:
     let at = r.view.tree.find(id)
     if at == NONE { return }
     let m = r.view.tree.nodes[at.to_u64()].press
-    if m != NONE { r.dispatch(r.view.msgs[m.to_u64()].clone(), on) }
+    if m != NONE {
+        if r.view.capturing { let _ = r.capture.record(.Tap(r.view.recorded_path(at))) }
+        r.dispatch(r.view.msgs[m.to_u64()].clone(), on)
+    }
 }
 
 priv fn Runtime.end_press<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>) {
@@ -535,8 +542,10 @@ priv fn Runtime.scrolled<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: 
     let id = r.view.tree.nodes[at.to_u64()].id
     for i in 0..r.view.scrolls.len() {
         if r.view.scrolls[i].id == id {
+            let previous = r.view.scrolls[i].y
             r.view.scrolls[i].x = e.n[0]
             r.view.scrolls[i].y = e.n[1] + r.view.scrolls[i].late(e.n[4], e.n[5] - e.n[2])
+            if r.view.scrolls[i].observed == r.view.turn && previous != r.view.scrolls[i].y { r.dirty = true }
             if e.n[3] > 0.0 {
                 r.view.scrolls[i].width = e.n[2]
                 r.view.scrolls[i].height = e.n[3]
@@ -668,7 +677,16 @@ priv fn Runtime.signal<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Ru
     let at = r.view.tree.find_slot(e.slot)
     if at == NONE { return }
     let m = r.view.tree.nodes[at.to_u64()].signal
-    if m != NONE { r.dispatch(r.view.msgs[m.to_u64()].clone(), on) }
+    if m != NONE {
+        if r.view.capturing {
+            if e.name == E_REFRESH { let _ = r.capture.record(.Pull(r.view.recorded_path(at))) }
+            if e.name == E_DISMISSED { let _ = r.capture.record(.SwipeBack(r.view.recorded_path(at))) }
+            if e.name == E_HEADER_BACK_BUTTON_CLICKED && at == r.view.back_node() && !r.view.recorded_path(at).is_empty() {
+                let _ = r.capture.record(.Back)
+            }
+        }
+        r.dispatch(r.view.msgs[m.to_u64()].clone(), on)
+    }
 }
 
 priv fn Runtime.changed<S: std.Storable, Msg: std.Clone + std.Storable>(
@@ -706,11 +724,15 @@ priv fn Runtime.insets<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Ru
 }
 
 priv fn Runtime.go_back<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>, on: fn(mut S, move Msg, mut Cmds<Msg>) -> ()) {
-    let at = r.view.back_msg()
-    if at != NONE { r.dispatch(r.view.msgs[at.to_u64()].clone(), on) }
+    let at = r.view.back_node()
+    if at != NONE {
+        if r.view.capturing && !r.view.recorded_path(at).is_empty() { let _ = r.capture.record(.Back) }
+        let m = r.view.tree.nodes[at.to_u64()].signal
+        r.dispatch(r.view.msgs[m.to_u64()].clone(), on)
+    }
 }
 
-priv fn View.back_msg<Msg>(v: View<Msg>) -> u32 {
+priv fn View.back_node<Msg>(v: View<Msg>) -> u32 {
     let found = NONE
     let i: u64 = 0
     while i < v.tree.nodes.len() {
@@ -718,7 +740,7 @@ priv fn View.back_msg<Msg>(v: View<Msg>) -> u32 {
             i = v.tree.nodes[i].end.to_u64()
             continue
         }
-        if v.tree.nodes[i].takes_back() && v.tree.nodes[i].signal != NONE { found = v.tree.nodes[i].signal }
+        if v.tree.nodes[i].takes_back() && v.tree.nodes[i].signal != NONE { found = i.to_u32() }
         i += 1
     }
     found
@@ -866,7 +888,9 @@ priv fn Runtime.probe_view<S: std.Storable, Msg: std.Clone + std.Storable>(mut r
     r.lend()
     r.spare.probe = move probe
     r.spare.start(r.env)
+    if r.view.capturing { r.spare.pending_recording = r.capture.clone() }
     draw(r.state, mut r.spare)
+    r.spare.pending_recording = Recorder {}
     r.spare.finish()
     let reply = std.mem.replace(mut r.spare.reply, .None)
     r.spare.probe = Probe {}
@@ -913,7 +937,14 @@ priv fn Runtime.answer<S: std.Storable, Msg: std.Clone + std.Storable>(
         }
     }
     if token == r.link_events && ok { return r.open_link(body, draw, on) }
-    if token == r.app_events && ok { return r.app_moved(body, on) }
+    if token == r.app_events && ok {
+        let away = body == "background"
+        if r.view.capturing && away != r.away {
+            let _ = r.capture.record(if away { Recorded.Leave } else { Recorded.ComeBack })
+            r.dirty = true
+        }
+        return r.app_moved(body, on)
+    }
     for i in 0..r.view.tasks.len() {
         if r.view.tasks[i].token == token {
             if r.view.tasks[i].kind == TASK_CALL || !ok {
@@ -932,8 +963,15 @@ priv fn Runtime.render<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Ru
     if !r.pending.is_empty() { r.aim() }
     r.lend()
     r.spare.start(r.env)
+    if r.view.capturing { r.spare.pending_recording = r.capture.clone() }
     draw(r.state, mut r.spare)
+    r.spare.pending_recording = Recorder {}
     r.spare.finish()
+    if !r.spare.capturing && r.view.capturing {
+        r.capture = Recorder {}
+        r.view.recorded = Recorder {}
+        r.view.capture_keys.clear()
+    }
     r.spare.goals.clear()
     r.listen_new(r.spare.needs)
     r.send_names()
@@ -951,7 +989,7 @@ priv fn Runtime.render<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Ru
     let asked = r.measure_rows()
     r.after_commit(asked)
     r.sync_bar()
-    let back = r.view.back_msg() != NONE
+    let back = r.view.back_node() != NONE
     if back != r.back {
         r.back = back
         r.out.word(OP_BACK)

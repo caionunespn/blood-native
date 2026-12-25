@@ -74,10 +74,10 @@ priv fn card(d: Deck, i: u64, mut v: native.View<Msg>, motion: native.Motion, lo
 
 priv fn slider(loose: f32, mut v: native.View<Msg>, look: Look) {
     let width = v.env.width - 48.0 - KNOB
-    let word = native.Style { font: look.anton, font_size: 25.0, line_height: 34.0, color: look.soft, press_opacity: 0.5 }
+    let word = native.Style { width: 110.0, font: look.anton, font_size: 25.0, line_height: 34.0, color: look.soft, press_opacity: 0.5 }
     v.row("words", native.Style { justify: .Between }) { v =>
-        v.button("tight", "TIGHT", .Loosen(loose - NUDGE), word)
-        v.button("loose", "LOOSE", .Loosen(loose + NUDGE), word)
+        action(mut v, look, "tight", "TIGHT", .Loosen(loose - NUDGE), word)
+        action(mut v, look, "loose", "LOOSE", .Loosen(loose + NUDGE), word)
     }
     v.row("slider", native.Style { height: KNOB, margin_top: 6.0 }) { v =>
         v.space("track", native.Style { position: .Absolute, left: 0.0, right: 0.0, top: 24.0, height: 8.0, radius: 4.0, background: look.line })

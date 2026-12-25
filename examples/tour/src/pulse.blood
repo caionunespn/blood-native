@@ -1,0 +1,77 @@
+namespace app
+
+pub const FORMS: [str; 5] = ["DROP", "IRIS", "WAVE", "BLOOM", "TWIST"]
+priv const BLADES: u64 = 24
+
+pub fn pulse(s: State, mut v: native.View<Msg>, look: Look) {
+    let bottom = v.env.bottom + 12.0
+    let width = v.env.width - 48.0
+    let height = v.env.height - v.env.top - bottom - 190.0
+    let size = std.num.clamp(height * 0.62, 60.0, width)
+    let title = if size > 400.0 { 144.0 } else { size * 0.29 }
+    let phase = s.phase
+    v.col("page", native.Style { padding_bottom: bottom, ..PAGE }) { v =>
+        v.text("brand", "BLOOD NATIVE", native.Style { font: .Mono, font_size: 12.0, weight: .Bold, letter_spacing: 1.4, color: look.blood })
+        v.text("heading", "PULSE", native.Style { font: look.anton, font_size: title, line_height: title * 1.25, color: look.ink })
+        v.col("stage", native.Style { flex: 1.0, align: .Center, justify: .Center }) { v =>
+            let progress = std.num.clamp(v.scroll_y("track") / 180.0, 0.0, 100.0)
+            let start = (s.phase + progress.to_u64()) % FORMS.len()
+            let part = progress - progress.to_u64().to_f32()
+            phase = if part < 0.5 { start } else { (start + 1) % FORMS.len() }
+            v.col("wheel", native.Style { width: size, height: size }) { v =>
+                for i in 0..BLADES { blade(mut v, start, part, size, i, look) }
+            }
+            v.scroll_with("track", native.Style { position: .Absolute, left: 0.0, right: 0.0, top: 0.0, bottom: 0.0 }, native.ScrollOptions { bars: false, snap: 180.0, fast: true }) { v =>
+                v.col("touch", native.Style { height: v.env.height + 3600.0 }) { v => v.on_press(.Morph) }
+            }
+        }
+        v.text("hint", "Scroll or tap the artwork", native.Style { color: look.soft, font_size: 14.0, margin_bottom: 12.0 })
+        v.row("index", native.Style { align: .Center, gap: 6.0 }) { v =>
+            v.text("number", "0${phase + 1}", native.Style { font: .Mono, weight: .Bold, font_size: 14.0, color: look.blood, margin_right: 8.0 })
+            for i in 0..FORMS.len() {
+                v.space("mark$i", native.Style { flex: 1.0, height: 3.0, background: if i == phase { look.blood } else { look.line } })
+            }
+        }
+        v.text("form", FORMS[phase], native.Style { font: look.anton, font_size: 44.0, line_height: 58.0, color: look.ink, margin_bottom: 14.0 })
+        action(mut v, look, "morph", "Morph", .Morph, look.button())
+    }
+}
+
+priv fn blade(mut v: native.View<Msg>, phase: u64, part: f32, size: f32, i: u64, look: Look) {
+    let t = i.to_f32() / (BLADES - 1).to_f32()
+    let u = 2.0 * t - 1.0
+    let wave = u * (1.0 - u * u)
+    let angle = i.to_f32() * 15.0
+    let core = i < 16
+    let ring = (i % 8).to_f32()
+    let drop = if core { 0.034 + i.to_f32() * 0.037 } else { 0.033 + (i % 3).to_f32() * 0.025 }
+    let depth = if core { -0.404 + i.to_f32() * 0.034 } else { -0.415 - (i % 2).to_f32() * 0.048 }
+    let spin = [if core { 0.0 } else { ring * 45.0 + 17.0 }, angle, 180.0, angle + 180.0, 360.0]
+    let across: [f32; 5] = [0.0, 0.0, u * 0.45, 0.0, 0.0]
+    let down: [f32; 5] = [depth, -0.30, wave * 0.56, -0.19, u * 0.27]
+    let tilt: [f32; 5] = [0.0, 34.0, -9.0, 78.0, 90.0 + u * 152.0]
+    let length: [f32; 5] = [drop, 0.42, 0.47 - u * u * 0.21, 0.81, 0.65]
+    let thickness: [f32; 5] = [drop, 0.058, 0.032, 0.12, 0.054]
+    let next = (phase + 1) % FORMS.len()
+    let mix = if v.env.reduce_motion { if part < 0.5 { 0.0 } else { 1.0 } } else { part * part * (3.0 - 2.0 * part) }
+    let speed: f32 = 19.0 - 11.0 * t
+    let motion = native.Motion { stiffness: speed * speed, damping: speed * 1.32 }
+    let turn = v.spring_from("turn$i", -90.0, spin[phase] + (spin[next] - spin[phase]) * mix, motion)
+    let x = v.spring("x$i", across[phase] + (across[next] - across[phase]) * mix, motion)
+    let y = v.spring("y$i", down[phase] + (down[next] - down[phase]) * mix, motion)
+    let rotate = v.spring("tilt$i", tilt[phase] + (tilt[next] - tilt[phase]) * mix, motion)
+    let height = v.spring("length$i", length[phase] + (length[next] - length[phase]) * mix, motion) * size
+    let width = v.spring("width$i", thickness[phase] + (thickness[next] - thickness[phase]) * mix, motion) * size
+    let bright = native.rgb(0xFF5345).mix(look.blood, t)
+    let shade = look.blood.mix(look.deep, t)
+    v.col("blade$i", native.Style { position: .Absolute, left: 0.0, top: 0.0, width: size, height: size, rotate: turn }) { v =>
+        v.space("strip", native.Style {
+            position: .Absolute
+            left: size * (0.5 + x) - width * 0.5
+            top: size * (0.5 + y) - height * 0.5
+            width, height, rotate
+            radius: width * 0.5
+            background: bright, gradient_to: shade, gradient_angle: 112.0
+        })
+    }
+}

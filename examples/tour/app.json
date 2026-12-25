@@ -1,10 +1,11 @@
 {
   "expo": {
-    "name": "Tour",
-    "slug": "tour",
+    "name": "Blood Native",
+    "slug": "blood-native",
     "version": "1.0.0",
     "orientation": "default",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000000",
     "scheme": "tour",
     "ios": {
       "bundleIdentifier": "dev.erkamyaman.bloodnative.tour",
@@ -19,7 +20,13 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
-      "blood-native"
+      "blood-native",
+      ["expo-camera", {
+        "cameraPermission": "Show a live camera preview in the Blood Native demo.",
+        "microphonePermission": false,
+        "recordAudioAndroid": false,
+        "barcodeScannerEnabled": false
+      }]
     ],
     "icon": "./assets/icon.png"
   }

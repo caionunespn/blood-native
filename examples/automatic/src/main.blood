@@ -1,0 +1,44 @@
+namespace app
+
+pub struct State { count: i64 = 0 }
+
+@derive(Eq)
+pub enum Msg { More, Less, Reset, Copy(str) }
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
+    match move msg {
+        .More => { s.count += 1 }
+        .Less => { s.count -= 1 }
+        .Reset => { s.count = 0 }
+        .Copy(trace) => { cmds.copy_text(trace) }
+    }
+}
+
+const INK: native.Color = native.rgb(0x153C34)
+const MINT: native.Color = native.rgb(0xC8F5D6)
+const CAPTION: native.Style = native.Style { font_size: 12.0, font: .Mono, weight: .Semibold, color: INK }
+const BUTTON: native.Style = native.Style { flex: 1.0, padding_y: 16.0, radius: 16.0, color: INK, background: native.WHITE, font_size: 18.0, weight: .Semibold, press_scale: 0.96 }
+
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    v.record_interactions()
+    let trace = v.recorded.trace(native.TraceGoal { path: "meter/count", text: "${s.count}", platform: v.env.platform })
+    let steps = v.recorded.cursor
+    v.col("meter", native.Style { flex: 1.0, justify: .Center, padding_x: 24.0, gap: 12.0, background: native.rgb(0xF0F3EC) }) { v =>
+        v.row("header", native.Style { justify: .Between, align: .Center }) { v =>
+            v.text("title", "Tap meter", native.Style { font_size: 28.0, weight: .Bold, color: INK, letter_spacing: -0.8 })
+            v.text("steps", "$steps / 64", CAPTION)
+        }
+        v.text("count", "${s.count}", native.Style { font_size: 100.0, weight: .Bold, tabular: true, text_align: .Center, padding_y: 22.0, color: MINT, background: INK, radius: 24.0 })
+        if steps < 64 {
+            v.row("actions", native.Style { gap: 10.0 }) { v =>
+                v.button("less", "Less", .Less, BUTTON)
+                v.button("more", "More", .More, native.Style { background: MINT, ..BUTTON })
+            }
+            v.button("reset", "Reset", .Reset, native.Style { color: INK, font_size: 16.0, padding_y: 12.0 })
+        }
+        v.text("label", "AUTOMATIC RECORDING", native.Style { margin_top: 14.0, letter_spacing: 1.0, ..CAPTION })
+        v.text("hint", if steps < 64 { "Count changes are recorded. Replay the trace to check that the count ends at ${s.count}." } else { "The trace is full. Copy it, then restart the app for a new recording." }, native.Style { font_size: 16.0, line_height: 22.0, color: INK })
+        v.exclude_from_recording("copy")
+        v.button("copy", "Copy trace", .Copy(trace.clone()), native.Style { font_size: 17.0, weight: .Semibold, padding_y: 16.0, radius: 16.0, background: INK, color: native.WHITE, press_scale: 0.98 })
+    }
+}

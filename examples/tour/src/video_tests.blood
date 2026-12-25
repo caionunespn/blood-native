@@ -3,6 +3,7 @@ namespace app
 priv fn at_video() -> native.Test<State, Msg> {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     t.reply("fonts", 200, "")
+    t.tap("nav/home/cover/start")
     for i in 0..PAGES.len() { if PAGES[i] == "VIDEO" { t.tap("nav/home/page/$i") } }
     t
 }

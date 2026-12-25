@@ -199,6 +199,30 @@ test "a screen reader stops at a label, unless it would hide a button" {
     }
 }
 
+priv fn draw_test_ids(s: Form, mut v: View<FormMsg>) {
+    v.col("save", Style {}) { v =>
+        v.on_press(.Save)
+        if !s.wifi { v.test_id("save") }
+        v.text("label", "Save", Style {})
+    }
+    v.scroll("story", Style {}) { v => v.test_id("story") }
+    v.row("bare", Style {}) { v => v.text("t", "Hello", Style {}) }
+    v.switch("wifi", s.wifi, CLEAR) { on => .Wifi(on) }
+}
+
+test "a test id reaches the phone and goes away again" {
+    for platform in [Platform.Ios, Platform.Android] {
+        let t = Test.open_in<Form, FormMsg>(Form {}, Env { platform }, draw_test_ids, on_form)
+        assert t.prop("save", "testID") == "save"
+        assert t.prop("story", "testID") == "story"
+        assert t.prop("bare", "testID") == ""
+        t.flip("wifi", true)
+        assert t.prop("save", "testID") == ""
+        t.flip("wifi", false)
+        assert t.prop("save", "testID") == "save"
+    }
+}
+
 test "the condensed font has a name on both phones" {
     let ios = Test.open<Form, FormMsg>(Form {}, draw_roles, on_form)
     assert ios.prop("title", "fontFamily") == "SystemCondensed"
@@ -440,10 +464,66 @@ test "text alignment reaches the phone" {
     assert t.prop("lines/auto", "textAlign") == ""
 }
 
+priv fn draw_icons(s: Form, mut v: View<FormMsg>) {
+    let tint = if s.wifi { rgb(0xC4122F) } else { v.ink() }
+    v.icon("home", "asset:home.png", tint, Style { width: 24.0, height: 24.0 })
+    if s.open == 0 {
+        v.icon("logo", "asset:logo.png", tint, Style { width: 24.0, height: 24.0 })
+    } else {
+        v.image("logo", "asset:logo.png", .Contain, Style { width: 24.0, height: 24.0 })
+    }
+}
+
+test "an icon is one picture in any color, and a picture again without it" {
+    for platform in [Platform.Ios, Platform.Android] {
+        for dark in [false, true] {
+            let t = Test.open_in<Form, FormMsg>(Form {}, Env { platform, dark }, draw_icons, on_form)
+            let ink = if dark { WHITE } else { BLACK }
+            assert t.prop("home", "source") == "home.png"
+            assert t.prop("home", "resizeMode") == "contain"
+            assert t.prop("home", "tintColor") == "#${ink.argb}"
+            let w = Wire {}
+            w.word(EV_REDRAW)
+            t.app.state.wifi = true
+            t.feed(w)
+            assert t.prop("home", "tintColor") == "#${rgb(0xC4122F).argb}"
+            assert t.prop("logo", "tintColor") == "#${rgb(0xC4122F).argb}"
+            let slot = t.slot("logo")
+            t.app.state.open = 1
+            t.feed(w)
+            assert t.slot("logo") == slot
+            assert t.prop("logo", "tintColor") == ""
+            assert t.prop("logo", "source") == "logo.png"
+        }
+    }
+}
+
 test "the rows of a list follow the padding of each side" {
     let t = Test.open<Form, FormMsg>(Form {}, draw_sides, on_form)
     for (list, left, right) in [("own", "20.0", "30.0"), ("one", "2.0", "30.0"), ("across", "2.0", "2.0"), ("all", "1.0", "1.0"), ("none", "0.0", "0.0")] {
         assert t.prop("$list/0", "left") == left
         assert t.prop("$list/0", "right") == right
+    }
+}
+
+priv fn draw_control_labels(s: Form, mut v: View<FormMsg>) {
+    v.field("email", s.name, Field { placeholder: "Email" }, Style {}) { move t => .Typed(move t) }
+    v.accessibility_label(if s.wifi { "Email for news" } else { "Email address" })
+    v.switch("news", s.wifi, CLEAR) { on => .Wifi(on) }
+    if s.wifi { v.accessibility_label("News by email") }
+}
+
+test "fields and switches have independent accessibility labels on both phones" {
+    for platform in [Platform.Ios, Platform.Android] {
+        let t = Test.open_in<Form, FormMsg>(Form {}, Env { platform }, draw_control_labels, on_form)
+        assert t.prop("email", "accessibilityLabel") == "Email address"
+        assert t.prop("email", "accessible") == "true"
+        assert t.prop("news", "accessibilityLabel") == ""
+        t.flip("news", true)
+        assert t.prop("email", "accessibilityLabel") == "Email for news"
+        assert t.prop("news", "accessibilityLabel") == "News by email"
+        t.flip("news", false)
+        assert t.prop("email", "accessibilityLabel") == "Email address"
+        assert t.prop("news", "accessibilityLabel") == ""
     }
 }

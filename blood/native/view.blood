@@ -30,6 +30,7 @@ pub struct Probe {
 }
 
 pub struct Scroll {
+    observed: u32 = 0
     id: Id
     x: f32 = 0.0
     y: f32 = 0.0
@@ -80,6 +81,11 @@ pub struct Reply {
 
 pub struct View<Msg> {
     pub env: Env = Env {}
+    pub recorded: Recorder = Recorder {}
+    pending_recording: Recorder = Recorder {}
+    capturing: bool = false
+    capture_keys: Vec<str> = []
+    excluded: Vec<Id> = []
     tree: Tree
     msgs: Vec<Msg> = []
     open: Vec<u32> = []
@@ -117,6 +123,10 @@ pub fn View.start<Msg>(mut v: View<Msg>, env: Env) {
     v.env = env
     v.phone = env
     v.tree.clear()
+    v.recorded = Recorder {}
+    v.capturing = false
+    v.capture_keys.clear()
+    v.excluded.clear()
     v.msgs.clear()
     v.open.clear()
     v.tasks.clear()
@@ -194,6 +204,10 @@ pub fn View.leaf<Msg>(mut v: View<Msg>, key: str, view: u32, s: Style) -> u32 {
 
 priv fn View.push<Msg>(mut v: View<Msg>, key: str, view: u32, s: Style) -> u32 {
     let id = v.id(key)
+    if v.capturing {
+        let path = v.capture_path(id, key, false)
+        v.capture_keys.push(move path)
+    }
     v.push_as(id, id, view, s)
 }
 
@@ -206,6 +220,10 @@ priv fn View.push_as<Msg>(mut v: View<Msg>, id: Id, scope: Id, view: u32, s: Sty
 
 pub fn View.wrap<Msg>(mut v: View<Msg>, key: str, view: u32, s: Style) -> u32 {
     let scope = v.scope()
+    if v.capturing {
+        let path = v.capture_path(scope.child(key), key, true)
+        v.capture_keys.push(move path)
+    }
     let i = v.push_as(scope.child(key), scope, view, s)
     v.open.push(i)
     i
@@ -424,6 +442,12 @@ pub fn View.label<Msg>(mut v: View<Msg>, text: str) {
     v.set_str(i, K_ACCESSIBILITY_LABEL, text)
 }
 
+pub fn View.test_id<Msg>(mut v: View<Msg>, id: str) {
+    let open = v.parent()
+    let i = if v.fills_scroll(open.to_u64()) { v.tree.nodes[open.to_u64()].parent } else { open }
+    v.set_str(i, K_TEST_ID, id)
+}
+
 @derive(Copy, Eq)
 pub enum Role { Button, Link, Header, Image, Switch, Checkbox }
 
@@ -439,4 +463,37 @@ pub fn View.role<Msg>(mut v: View<Msg>, role: Role) {
     }
     let at = v.role_at(i.to_u64())
     if at == NONE { v.set_name(i, K_ACCESSIBILITY_ROLE, name) } else { v.tree.attrs[at.to_u64()].bits = name }
+}
+
+pub fn View.record_interactions<Msg>(mut v: View<Msg>) {
+    if v.capturing { return }
+    v.recorded = std.mem.replace(mut v.pending_recording, Recorder {})
+    v.capturing = true
+    for i in 0..v.tree.nodes.len() { v.capture_keys.push(if i == 0 { "/" } else { "" }) }
+}
+
+pub fn View.exclude_from_recording<Msg>(mut v: View<Msg>, key: str) {
+    if v.capturing {
+        let id = v.id(key)
+        v.excluded.push(id)
+    }
+}
+
+priv fn View.capture_path<Msg>(v: View<Msg>, id: Id, key: str, wrapper: bool) -> str {
+    let parent = v.capture_keys[v.parent().to_u64()]
+    if parent.is_empty() { return "" }
+    for item in v.excluded { if item == id { return "" } }
+    if wrapper { return parent.clone() }
+    if !trace_path(key) { return "" }
+    for i in 0..key.len() { if key.byte(i) == '/' { return "" } }
+    if parent == "/" { return key.clone() }
+    if parent.len() + key.len() + 1 > 160 { return "" }
+    "${parent}/${key}"
+}
+
+fn View.recorded_path<Msg>(v: View<Msg>, at: u32) -> str {
+    if !v.capturing || at == 0 || at.to_u64() >= v.capture_keys.len() { return "" }
+    let path = v.capture_keys[at.to_u64()]
+    if path.is_empty() || Id.of(path) != v.tree.nodes[at.to_u64()].id { return "" }
+    path.clone()
 }

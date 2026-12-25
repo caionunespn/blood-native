@@ -1,0 +1,44 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#09090a;color:#aaa6a1;font:14px/1.55 ui-monospace,monospace;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{display:flex;align-items:center;justify-content:center;touch-action:none}
+canvas{display:block;flex:none;width:100vw;height:100vh;touch-action:none;outline:none}
+canvas[hidden],p{display:none}
+@media(orientation:portrait){canvas{width:100vh;height:100vw;transform:rotate(90deg)}}
+</style>
+<canvas tabindex="0" aria-label="Liquid. Tap to splash, hold and drag to pull."></canvas>
+<p id="stats" aria-live="off">&nbsp;</p>
+<script>
+const isKawaii=()=>false, sampleDance=()=>null, subscribeKawaii=()=>()=>{}
+__BUFFER__
+let audio, synth
+function playSfx(kind) {
+  if (kind !== 'drop' || typeof AudioContext === 'undefined') return
+  try {
+    audio ??= new AudioContext()
+    if (audio.state !== 'running') void audio.resume().catch(()=>{})
+    synth ??= new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('__VOICE__'),c=>c.charCodeAt(0)))).exports
+    const src = audio.createBufferSource()
+    src.buffer = bufferFor(synth,audio,kind,++rr & 7)
+    src.connect(audio.destination)
+    src.start()
+  } catch (error) {
+    console.warn('Blood drop sound unavailable', error)
+  }
+}
+addEventListener('pagehide',()=>audio?.close(),{once:true})
+__RENDERER__
+const stats=document.getElementById('stats')
+const canvas=document.querySelector('canvas')
+try {
+  const bytes=Uint8Array.from(atob('__WASM__'), c=>c.charCodeAt(0))
+  const {exports:wasm}=new WebAssembly.Instance(new WebAssembly.Module(bytes))
+  const stop=exhibit(canvas,stats,wasm)
+  addEventListener('pagehide',stop,{once:true})
+} catch {
+  canvas.hidden=true
+  stats.style.display='block'
+  stats.textContent=UNAVAILABLE
+}
+</script>

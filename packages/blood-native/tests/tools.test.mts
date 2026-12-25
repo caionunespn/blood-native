@@ -23,10 +23,12 @@ const cli = (args: string[], cwd = folder(), env = process.env) =>
 for (const flag of ['--version', '-v']) {
   test(`${flag} prints the library version from any folder`, () => {
     const { version } = JSON.parse(readFileSync(join(repository, 'packages/blood-native/package.json'), 'utf8'))
-    const { status, stdout, stderr } = cli([flag])
-    assert.equal(status, 0, stderr)
-    assert.equal(stdout, `${version}\n`)
-    assert.equal(stderr, '')
+    for (const args of [[flag], ['new', flag], ['web', flag], ['doctor', flag]]) {
+      const { status, stdout, stderr } = cli(args)
+      assert.equal(status, 0, stderr)
+      assert.equal(stdout, `${version}\n`)
+      assert.equal(stderr, '')
+    }
   })
 }
 
@@ -55,10 +57,12 @@ test('test still forwards help and version flags to Blood', () => {
   cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /src[/\\].*\.blood$/.test(path) })
   writeFileSync(join(root, 'test'), 'console.log(JSON.stringify(process.argv.slice(2)))')
   for (const flag of ['--help', '-h', '--version', '-v']) {
-    const { status, stdout, stderr } = cli(['test', '--project', root, flag], root, { ...process.env, BLOOD: process.execPath })
-    assert.equal(status, 0, stderr)
-    assert.deepEqual(JSON.parse(stdout), [flag])
-    assert.equal(stderr, '')
+    for (const name of ['test', '-test', '--test']) {
+      const { status, stdout, stderr } = cli([name, '--project', root, flag], root, { ...process.env, BLOOD: process.execPath })
+      assert.equal(status, 0, stderr)
+      assert.deepEqual(JSON.parse(stdout), [flag])
+      assert.equal(stderr, '')
+    }
   }
 })
 

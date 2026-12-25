@@ -1,8 +1,12 @@
 namespace native
 
+@derive(Copy, Eq)
+pub enum ColorScheme { Auto, Light, Dark }
+
 pub struct Tabs {
     pub tint: Color = Color { argb: 0 }
     pub bar: Color = Color { argb: 0 }
+    pub scheme: ColorScheme = .Auto
 }
 
 pub struct Tab {
@@ -37,6 +41,11 @@ pub fn View.tabs<Msg>(mut v: View<Msg>, key: str, t: Tabs, body: |mut View<Msg>|
         v.set_color(i, K_NATIVE_CONTAINER_BACKGROUND_COLOR, CLEAR)
         if t.tint.argb != 0 { v.set_color(i, K_TAB_BAR_TINT_COLOR, t.tint) }
     }
+    v.set_name(i, K_COLOR_SCHEME, match t.scheme {
+        .Auto => S_INHERIT
+        .Light => S_LIGHT
+        .Dark => S_DARK
+    })
     let at = v.tab_bar(v.tree.nodes[i.to_u64()].id)
     v.tab_bars[at].turn = v.turn
     if !v.skips() { body(mut v) }
@@ -208,7 +217,10 @@ pub fn Runtime.tab_moved<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: 
     r.view.tab_bars[bar].moves = e.n[0].to_u32()
     if e.by == "programmatic-js" { return }
     let tab = r.view.tree.find(id.child(e.text))
-    if tab != NONE { r.dispatch(r.view.msgs[r.view.tree.nodes[tab.to_u64()].press.to_u64()].clone(), on) }
+    if tab != NONE {
+        if r.view.capturing { let _ = r.capture.record(.OpenTab(r.view.recorded_path(tab))) }
+        r.dispatch(r.view.msgs[r.view.tree.nodes[tab.to_u64()].press.to_u64()].clone(), on)
+    }
 }
 
 pub fn Runtime.tab_room<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>, e: Native) {

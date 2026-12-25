@@ -33,6 +33,8 @@ async function openTour(t: TestContext, { link = null as string | null } = {}) {
     fake.link = null
     goTo('active')
   })
+  await app.until(() => app.says('Explore demos') || app.says('SPRINGS'))
+  if (app.says('Explore demos')) await app.tap('Explore demos')
   await app.until(() => app.says('SPRINGS'))
   return app
 }

@@ -1,0 +1,12 @@
+appId: host.exp.Exponent
+---
+- extendedWaitUntil:
+    visible: "Tap meter"
+    timeout: 65000
+- assertVisible: "0 / 64"
+- tapOn: "More"
+- tapOn: "More"
+- tapOn: "Less"
+- assertVisible: "3 / 64"
+- tapOn: "Copy trace"
+- assertVisible: "3 / 64"

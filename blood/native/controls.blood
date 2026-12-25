@@ -89,6 +89,14 @@ priv fn View.count_of<Msg>(v: View<Msg>, id: Id) -> u32 {
     0
 }
 
+pub fn View.accessibility_label<Msg>(mut v: View<Msg>, text: str) {
+    let i = (v.tree.nodes.len() - 1).to_u32()
+    if v.tree.nodes[i.to_u64()].flags & (F_FIELD | F_SWITCH) != 0 {
+        v.set_bool(i, K_ACCESSIBLE, true)
+        v.set_str(i, K_ACCESSIBILITY_LABEL, text)
+    }
+}
+
 pub fn View.on_submit<Msg>(mut v: View<Msg>, move msg: Msg) {
     let i = v.tree.nodes.len() - 1
     v.tree.nodes[i].signal = v.keep(move msg)
@@ -139,7 +147,14 @@ pub fn View.spinner<Msg>(mut v: View<Msg>, key: str, color: Color) {
 @derive(Copy, Eq)
 pub enum Fit { Cover, Contain, Stretch, Center }
 
-pub fn View.image<Msg>(mut v: View<Msg>, key: str, url: str, fit: Fit, s: Style) {
+pub fn View.image<Msg>(mut v: View<Msg>, key: str, url: str, fit: Fit, s: Style) { let _ = v.picture(key, url, fit, s) }
+
+pub fn View.icon<Msg>(mut v: View<Msg>, key: str, url: str, color: Color, s: Style) {
+    let i = v.picture(key, url, .Contain, s)
+    v.set_color(i, K_TINT_COLOR, color)
+}
+
+priv fn View.picture<Msg>(mut v: View<Msg>, key: str, url: str, fit: Fit, s: Style) -> u32 {
     let overflow: Overflow = .Hidden
     let i = v.leaf(key, V_IMAGE, Style { overflow, ..s })
     let link = quoted(url)
@@ -154,6 +169,7 @@ pub fn View.image<Msg>(mut v: View<Msg>, key: str, url: str, fit: Fit, s: Style)
         .Stretch => S_STRETCH
         .Center => S_CENTER
     })
+    i
 }
 
 priv fn Style.scroll_part(s: Style, dir: Dir) -> Style {
@@ -266,6 +282,7 @@ priv fn View.over_zero<Msg>(mut v: View<Msg>, i: u32) -> bool {
         if v.scrolls[at].id == id {
             if v.probe.kind == P_NONE {
                 v.scrolls[at].turn = v.turn
+                v.scrolls[at].page = true
                 v.scrolls[at].head = v.head
                 v.scrolls[at].foot = v.env.bottom
             }
@@ -311,6 +328,17 @@ fn View.open_content<Msg>(mut v: View<Msg>, s: Style, across: bool) -> u32 {
     let i = v.wrap("~content", if across && android { V_HSCROLL_CONTENT_ANDROID } else { V_VIEW }, s.content_part(dir))
     v.set_bool(i, K_COLLAPSABLE, false)
     i
+}
+
+pub fn View.scroll_y<Msg>(mut v: View<Msg>, key: str) -> f32 {
+    let id = v.id(key)
+    let at = v.known_scroll(id)
+    if at == v.scrolls.len() { return 0.0 }
+    if v.probe.kind == P_NONE {
+        v.scrolls[at].turn = v.turn
+        v.scrolls[at].observed = v.turn
+    }
+    v.scrolls[at].y
 }
 
 pub fn View.scroll<Msg>(mut v: View<Msg>, key: str, s: Style, body: |mut View<Msg>| -> ()) {

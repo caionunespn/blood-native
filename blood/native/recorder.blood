@@ -21,7 +21,7 @@ pub struct TraceGoal {
     platform: Platform = .Ios
 }
 
-priv fn trace_path(path: str) -> bool {
+fn trace_path(path: str) -> bool {
     if path.is_empty() || path.len() > 160 { return false }
     for i in 0..path.len() {
         let c = path.byte(i)

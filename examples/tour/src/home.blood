@@ -1,19 +1,89 @@
 namespace app
 
+const ORDER: [u64; 15] = [12, 11, 10, 0, 13, 2, 8, 4, 5, 1, 9, 3, 6, 7, 14]
+
 pub fn home(mut v: native.View<Msg>, look: Look) {
     let top = v.env.top + 12.0
     let bottom = v.env.bottom + 8.0
-    let share = (v.env.height - top - bottom - 25.0) / PAGES.len().to_f32()
-    let tall = if share < 106.0 { share } else { 106.0 }
-    v.col("page", native.Style { flex: 1.0, justify: .Between, padding_x: 24.0, padding_top: top, padding_bottom: bottom }) { v =>
-        for i in 0..PAGES.len() {
-            v.row("$i", native.Style { flex: 1.0 }) { v =>
+    let share = (v.env.height - top - bottom - 34.0 - 3.0 * 38.0) / ORDER.len().to_f32()
+    let tall = if share < 44.0 { 44.0 } else { share.min(76.0) }
+    let label = native.Style { font: .Mono, font_size: 12.0, weight: .Semibold, color: look.soft, letter_spacing: 1.0 }
+    v.scroll("page", native.Style { flex: 1.0, padding_x: 24.0, padding_top: top, padding_bottom: bottom }) { v =>
+        v.row("brand", native.Style { height: 34.0, justify: .Between }) { v =>
+            v.text("name", "BLOOD NATIVE", native.Style { color: look.blood, ..label })
+            v.text("index", "PLAYGROUND", label)
+        }
+        for n in 0..ORDER.len() {
+            let i = ORDER[n]
+            if n == 0 || n == 4 || n == 9 {
+                let section = if n == 0 { "Motion & gestures" } else if n == 4 { "Native controls" } else { "More demos" }
+                v.row("group$n", native.Style { height: 38.0, gap: 12.0, align: .Center }) { v =>
+                    v.text("title", section, native.Style { font_size: 14.0, weight: .Semibold, color: look.blood })
+                    v.space("rule", native.Style { flex: 1.0, height: 1.0, background: look.line })
+                }
+            }
+            v.row("$i", native.Style { height: tall, justify: .Between, align: .Center }) { v =>
                 v.on_press(.Open(i.to_i64()))
                 let held = v.pressed()
-                let shift = v.spring("shift", if held { 18.0 } else { 0.0 }, native.SNAPPY)
-                v.text("name", PAGES[i], native.Style { font: look.anton, font_size: tall * 0.83, line_height: tall, color: if held || i == 0 { look.blood } else { look.ink }, move_x: shift })
+                let color = if held { look.blood } else { look.ink }
+                v.text("name", PAGES[i], native.Style { font: look.anton, font_size: tall * 0.76, line_height: tall, color })
+                let number = n + 1
+                v.text("index", if number < 10 { "0$number." } else { "$number." }, label)
             }
         }
-        v.text("note", "Tap one. Every screen is Blood.", native.Style { font_size: 18.0, line_height: 25.0, color: look.soft })
+    }
+}
+
+pub const DRIP: str = "nav/home/cover/hero/drip"
+pub const FILM: str = "nav/home/cover/hero/film"
+
+pub fn cover(s: State, mut v: native.View<Msg>, look: Look) {
+    let compact = v.env.height < 560.0
+    let h = if compact { 96.0 } else { 220.0 }
+    let size = if compact { 34.0 } else { v.env.width.min(460.0) * 0.144 }
+    let ink = look.ink
+    let red = look.blood
+    let film = !v.env.reduce_motion && s.intro != "missing"
+    if film && s.intro.is_empty() {
+        v.call("intro", "intro", "load", "[]") { move r => .Intro(if r.ok { r.body.clone() } else { "missing" }) }
+    }
+    v.col("cover", native.Style { flex: 1.0, background: look.paper, padding_top: v.env.top + 12.0, padding_bottom: v.env.bottom + 16.0 }) { v =>
+        v.col("hero", native.Style { flex: 1.0, align: .Center, justify: .Center, gap: if compact { 4.0 } else { 16.0 } }) { v =>
+            if film && s.intro.is_empty() { return }
+            if film {
+                let width = v.env.width.min((v.env.height - v.env.top - v.env.bottom - 100.0) * 16.0 / 9.0)
+                let frame = native.Style { width, height: width * 9.0 / 16.0, background: look.paper }
+                let props = "{\"contentFit\":\"contain\",\"nativeControls\":false}"
+                if s.started && !s.settled { v.after("hold", 4300.0, .Settle) }
+                if s.settled && s.drip.is_empty() {
+                    v.call("drip", "intro", "load", "[\"drip\"]") { move r => .Drip(if r.ok { r.body.clone() } else { "missing" }) }
+                }
+                v.native("film", "ExpoVideo", props, frame) { v =>
+                    v.prop_object("player", "ExpoVideo", "VideoPlayer", s.intro)
+                    v.on_event("onFirstFrameRender") { move _ => .FilmReady }
+                    v.on_event("onMissing") { move _ => .Intro("missing") }
+                }
+                if !s.drip.is_empty() && s.drip != "missing" {
+                    v.native("drip", "ExpoVideo", props, native.Style { position: .Absolute, opacity: if s.dripping { 1.0 } else { 0.0 }, ..frame }) { v =>
+                        v.prop_object("player", "ExpoVideo", "VideoPlayer", s.drip)
+                        v.on_event("onFirstFrameRender") { move _ => .DripReady }
+                        v.on_event("onMissing") { move _ => .Intro("missing") }
+                    }
+                }
+                return
+            }
+            v.svg("mark", native.Svg { width: h, height: h, min_x: -135.0, min_y: -10.0, vb_width: 470.0, vb_height: 470.0 }, native.Style {}) { v =>
+                let paint = native.Shape { fill: .Solid(red) }
+                let dark = native.Shape { fill: .Solid(ink) }
+                v.path("fluid", "M24 153C51.36 128.1 72.64 130.1 100 150S148.64 171.9 176 149V244A32 32 0 0 1 144 276H56A32 32 0 0 1 24 244Z", paint)
+                v.rect("phone", 14.0, 14.0, 172.0, 272.0, 42.0, 42.0, native.Shape { fill: .None, stroke: .Solid(ink), stroke_width: 28.0 })
+                v.rect("speaker", 73.0, 43.0, 54.0, 17.0, 8.5, 8.5, dark)
+                v.path("tip", "M72 296H128V318A11 11 0 0 1 117 329H83A11 11 0 0 1 72 318Z", dark)
+                v.path("drop", "M100 344C110.5 368.12 135 384.2 135 411A35 35 0 0 1 65 411C65 384.2 89.5 368.12 100 344Z", native.Shape { stroke: .Solid(red), stroke_width: 7.0, stroke_join: .Round, ..paint })
+            }
+            v.text("title", "BLOOD NATIVE", native.Style { font: look.anton, font_size: size, line_height: size * 1.3, color: ink })
+            v.text("note", "Native apps written in Blood", native.Style { color: ink, font_size: 17.0 })
+        }
+        action(mut v, look, "start", "Explore demos", .Enter, native.Style { margin_x: 24.0, background: red, ..look.button() })
     }
 }

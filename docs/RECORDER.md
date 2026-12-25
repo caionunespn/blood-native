@@ -1,8 +1,47 @@
 # Record a sequence of actions
 
-Use `native.Recorder` in a test screen when the order of events matters. The [replay app](../examples/replay/src/main.blood) lets you deliver two replies in either order and copy the steps that showed the wrong story.
+## Record interactions automatically
 
-## Choose the actions
+Call `v.record_interactions()` at the start of each draw in a development build. Blood Native then records supported interactions as it dispatches them. No per-button calls to `record` are needed. The [tap meter](../examples/automatic/src/main.blood) shows how to offer a copy button.
+
+```blood
+v.record_interactions()
+let trace = v.recorded.trace(native.TraceGoal { path: "count", text: "${s.count}", platform: v.env.platform })
+v.text("count", "${s.count}", native.Style {})
+v.button("more", "More", .More, native.Style {})
+v.exclude_from_recording("copy")
+v.button("copy", "Copy trace", .Copy(trace.clone()), native.Style {})
+```
+
+Handle `.Copy(trace)` with `cmds.copy_text(trace)`. The goal is the visible text you expect at the end. Choose a known correct value when recording a bug. Copying the current value preserves the behavior you observed, including mistakes.
+
+From the repository root, install dependencies with `npm ci`, then run the example.
+
+```sh
+node packages/blood-native/bin/blood-native.mjs web --project examples/automatic
+```
+
+Tap More twice, Less once, then Copy trace. Save the clipboard contents as meter.json. From a second shell, run the following command.
+
+```sh
+node packages/blood-native/bin/blood-native.mjs replay meter.json --project examples/automatic
+```
+
+Expect three taps and a final count of 1. The copy button is excluded. Reset changes the count and remains part of the recording. To discard a recording, stop opting in for a draw or restart the app.
+
+For an iOS Simulator smoke test, open a fresh copy of the example in Expo Go and run `maestro test examples/automatic/maestro.yaml` from the repository root. Save and replay the clipboard as above.
+
+### What gets recorded
+
+- Taps that fire a handler, long presses, refreshes, tab selections, swipe dismissals, back actions and handled app lifecycle changes. Long presses become press, wait and release steps.
+- Stable view keys and the chosen expectation. Use unique keys made of letters, numbers, dots, underscores and hyphens. Avoid user data in keys and expected text. Call `v.exclude_from_recording(key)` before drawing a private control or group in that scope.
+- Up to 64 steps in memory. Recording stops accepting steps at the limit. A long press needs three free slots. The app can show `v.recorded.cursor` to indicate progress.
+
+The runtime skips canceled taps, text input, unsupported keys and programmatic tab echoes. It does not capture arbitrary drag coordinates, scroll positions, wall-clock delays, network responses or native state. Begin with the same initial state and provide deterministic fixtures for external inputs. Review the exported JSON before sharing it. No trace is sent automatically.
+
+## Choose the actions yourself
+
+Use `native.Recorder` in a test screen when the order of events matters. The [replay app](../examples/replay/src/main.blood) lets you deliver two replies in either order and copy the steps that showed the wrong story.
 
 Add a recorder to your app's State. It starts empty. Your message handler decides which actions to keep. No event listener runs in the background.
 

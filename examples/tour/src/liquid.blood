@@ -1,0 +1,17 @@
+namespace app
+
+pub fn liquid(s: State, mut v: native.View<Msg>) {
+    v.col("page", native.Style { flex: 1.0, background: native.rgb(0x09090A) }) { v =>
+        if s.surface.is_empty() {
+            v.call("liquid", "liquid", "load", "[]") { move r => .Liquid(if r.ok { r.body.clone() } else { "missing" }) }
+        } else if s.surface == "missing" {
+            v.text("missing", "Open Tour in Expo Go with WebView and WebGL2 support.", native.Style { color: native.WHITE, padding: 24.0 })
+        } else {
+            v.native("surface", "RNCWebView", s.surface, native.Style { flex: 1.0, background: native.rgb(0x09090A) }) { v =>
+                v.on_event("onShouldStartLoadWithRequest") { move r => .Navigate(r.body.clone()) }
+                v.on_event("onMissing") { move _ => .Liquid("missing") }
+                v.on_event("onLoadingError") { move _ => .Liquid("missing") }
+            }
+        }
+    }
+}

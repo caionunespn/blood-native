@@ -2,6 +2,19 @@ namespace app
 
 @derive(Eq, std.Json)
 pub struct State {
+    camera: Lens = .Check
+    swift_ui: bool = false
+    person: str = ""
+    blood_type: str = ""
+    show_type: bool = true
+    surface: str = ""
+    phase: u64 = 0
+    started: bool = false
+    settled: bool = false
+    dripping: bool = false
+    drip: str = ""
+    intro: str = ""
+    entered: bool = false
     ready: bool = false
     open: i64 = -1
     motion: u64 = 3
@@ -29,10 +42,28 @@ pub struct State {
 
 @derive(Eq)
 pub enum Msg {
-    Ready
+    LensState(Lens)
+    CameraSettings
+    Person(str)
+    BloodType(str)
+    ShowType(bool)
+    Done
+    ShareBadge
+    ResetBadge
+    Ready(bool)
+    SystemFallback
+    Intro(str)
+    FilmReady
+    Settle
+    Drip(str)
+    DripReady
+    Enter
+    Liquid(str)
+    Navigate(str)
     Open(i64)
     Close
     Motion(u64)
+    Morph
     Jump
     Far
     Look
@@ -61,23 +92,85 @@ pub enum Msg {
     Loosen(f32)
 }
 
-pub const PAGES: [str; 11] = ["SPRINGS", "LISTS", "SHEETS", "STYLE", "SCREENS", "HAPTICS", "EVENTS", "VIDEO", "TABS", "FEED", "CARDS"]
+pub const PAGES: [str; 15] = ["SPRINGS", "LISTS", "SHEETS", "STYLE", "SCREENS", "HAPTICS", "EVENTS", "VIDEO", "TABS", "FEED", "CARDS", "PULSE", "LIQUID", "CONTROLS", "CAMERA"]
 const TABS: i64 = 8
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
     match move msg {
-        .Ready => { s.ready = true }
+        .Navigate(request) => { cmds.call("liquid", "navigate", "[$request]") }
+        .Liquid(data) => { s.surface = move data }
+        .CameraSettings => { cmds.call("cameraSettings", "open", "[]") }
+        .LensState(lens) => { if s.open == CAMERA { s.camera = lens } }
+        .Person(name) => { s.person = move name }
+        .BloodType(value) => {
+            if value.is_empty() || valid_type(value) { s.blood_type = move value }
+            cmds.blur()
+        }
+        .Done => { cmds.blur() }
+        .ShowType(show) => {
+            s.show_type = show
+            cmds.haptic(.Select)
+        }
+        .ShareBadge => {
+            cmds.blur()
+            if s.person.is_empty() {
+                cmds.focus("nav/page/page/form/identity/name")
+            } else {
+                cmds.haptic(.Light)
+                let text = if s.show_type && !s.blood_type.is_empty() { "${s.person} · ${s.blood_type}" } else { s.person.clone() }
+                cmds.share(text)
+            }
+        }
+        .ResetBadge => {
+            s.person = ""
+            s.blood_type = ""
+            s.show_type = true
+            cmds.blur()
+            cmds.haptic(.Select)
+        }
+        .Ready(available) => { s.ready = true; s.swift_ui = available }
+        .SystemFallback => { s.swift_ui = false }
+        .Intro(args) => { if !s.entered { s.intro = move args } }
+        .FilmReady => {
+            s.started = true
+            cmds.view_call(FILM, "player.play", "[]")
+        }
+        .Settle => { s.settled = true }
+        .Drip(args) => { if !s.entered { s.drip = move args } }
+        .DripReady => {
+            s.dripping = true
+            cmds.view_call(DRIP, "player.loop", "[true]")
+            cmds.view_call(DRIP, "player.play", "[]")
+        }
+        .Enter => {
+            s.drip = ""
+            s.intro = ""
+            s.entered = true
+        }
         .Open(page) => {
+            s.drip = ""
+            s.intro = ""
+            s.entered = true
+            s.phase = 0
+            s.camera = .Check
             s.open = page
             s.depth = 1
             s.playing = false
             s.video_ready = false
             s.tab = 0
         }
-        .Close => { if s.depth > 1 && (s.open != TABS || s.tab == 2) { s.depth -= 1 } else { s.open = -1 } }
+        .Close => {
+            s.camera = .Check
+            s.surface = ""
+            if s.depth > 1 && (s.open != TABS || s.tab == 2) { s.depth -= 1 } else { s.open = -1 }
+        }
         .Motion(i) => {
             s.motion = i
             s.up = !s.up
+        }
+        .Morph => {
+            s.phase = (s.phase + 1) % FORMS.len()
+            cmds.haptic(.Select)
         }
         .Jump => {
             s.up = !s.up
@@ -105,8 +198,13 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.sheet = false
             s.link = move url
         }
-        .Leave => { s.left = cmds.time() }
+        .Leave => {
+            s.left = cmds.time()
+            if s.open == CAMERA { s.camera = .Paused }
+        }
         .Return => {
+            if s.camera is .Paused { s.camera = .Recheck }
+            if !s.entered && s.dripping { cmds.send(.DripReady) } else if !s.entered && s.started && !s.settled { cmds.send(.FilmReady) }
             s.away = cmds.time() - s.left
             s.trips += 1
         }
@@ -140,18 +238,20 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
 
 pub fn draw(s: State, mut v: native.View<Msg>) {
     if !s.ready {
-        v.call("fonts", "fonts", "load", "[]") { move _ => .Ready }
+        v.call("fonts", "fonts", "load", "[]") { move r => .Ready(r.ok && r.body == "true") }
         return
     }
-    let look = Look.of(mut v)
+    let look = Look.of(mut v, s.swift_ui)
     v.on_link { move url => .Link(move url) }
     v.on_leave(.Leave)
     v.on_return(.Return)
     v.stack("nav") { v =>
-        v.screen("home", native.Screen { header: false, background: look.paper }) { v => home(mut v, look) }
+        v.screen("home", native.Screen { header: false, background: look.paper }) { v =>
+            if s.entered { home(mut v, look) } else { cover(s, mut v, look) }
+        }
         if s.open < 0 { return }
         let page = s.open.to_u64()
-        let bar = native.Screen { tint: look.blood, background: look.paper }
+        let bar = native.Screen { bar: look.paper, tint: look.blood, background: look.paper }
         v.screen("page", bar) { v =>
             v.on_back(.Close)
             match page {
@@ -165,6 +265,10 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 7 => video(s, mut v, look)
                 8 => tabs(s, mut v, look)
                 9 => feed(s, mut v, look)
+                14 => camera(s, mut v, look)
+                13 => controls(s, mut v, look)
+                12 => liquid(s, mut v)
+                11 => pulse(s, mut v, look)
                 _ => cards(s, mut v, look)
             }
         }
@@ -175,7 +279,7 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
             }
         }
         if s.sheet {
-            v.screen("sheet", native.Screen { presentation: .Sheet, half: true }) { v =>
+            v.screen("sheet", native.Screen { presentation: .Sheet, half: true, background: look.paper }) { v =>
                 v.on_back(.Sheet(false))
                 form(s, mut v, look)
             }

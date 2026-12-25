@@ -155,7 +155,8 @@ export class DomFabric {
   getBoundingClientRect(node: Node): [number, number, number, number] {
     const rect = node.family.element!.getBoundingClientRect()
     const from = this.root.getBoundingClientRect()
-    return [rect.x - from.x, rect.y - from.y, rect.width, rect.height]
+    const zoom = this.zoom()
+    return [(rect.x - from.x) / zoom, (rect.y - from.y) / zoom, rect.width / zoom, rect.height / zoom]
   }
 
   dispatchCommand(node: Node, name: string, args: any[]): void {
@@ -184,7 +185,7 @@ export class DomFabric {
     if (family.view === 'RNSTabsHostIOS') this.tabs(node, element as HTMLElement)
     if (family.view === 'RNSScreenStack') node.children.forEach((child, at) => ((child.family.element as HTMLElement).inert = at < node.children.length - 1))
     const moved = row?.isConnected ? below(element, row) - from : 0
-    if (moved) element.scrollTop += moved
+    if (moved) element.scrollTop += moved / this.zoom()
     family.shown = node
     return element
   }
@@ -305,6 +306,7 @@ export class DomFabric {
 
   private paint(node: Node, element: HTMLElement | SVGElement): void {
     const { family, props } = node
+    say(element, 'data-testid', props.testID)
     if (family.view in SVG_SHAPES) {
       paintShape(element as SVGElement, props)
       return
@@ -319,11 +321,20 @@ export class DomFabric {
     } else if (family.view === 'Image') {
       const fit = props.resizeMode ?? 'cover'
       const uri = props.source?.[0]?.uri
-      if (uri !== family.shown?.props.source?.[0]?.uri) {
-        say(element, 'srcset', fit === 'center' ? '' : sharper(props.source))
-        say(element, 'src', uri)
+      const tinted = props.tintColor !== undefined
+      const shown = family.shown?.props
+      if (uri !== shown?.source?.[0]?.uri || tinted !== (shown?.tintColor !== undefined)) {
+        say(element, 'srcset', fit === 'center' || tinted ? '' : sharper(props.source))
+        say(element, 'src', tinted ? undefined : uri)
       }
       next.objectFit = fit === 'center' ? 'scale-down' : fit === 'stretch' ? 'fill' : fit
+      if (tinted && props.source) {
+        next.backgroundColor = color(props.tintColor)
+        next.maskImage = pictureSet(props.source)
+        next.maskSize = fit === 'stretch' ? '100% 100%' : fit === 'center' ? 'auto' : fit
+        next.maskPosition = 'center'
+        next.maskRepeat = 'no-repeat'
+      }
     } else if (family.view === 'TextInput') {
       const input = element as HTMLInputElement
       input.placeholder = props.placeholder ?? ''
@@ -411,10 +422,11 @@ export class DomFabric {
   }
 
   private tabs(node: Node, element: HTMLElement): void {
-    const { navStateRequest, tabBarTintColor } = node.props
+    const { navStateRequest, tabBarTintColor, colorScheme } = node.props
     const bar = element.lastElementChild as HTMLElement
     const fill = node.children[0].props.standardAppearance?.tabBarBackgroundColor
     put(bar, '--tint', tabBarTintColor === undefined ? '' : color(tabBarTintColor))
+    put(bar, 'colorScheme', colorScheme === 'light' || colorScheme === 'dark' ? colorScheme : '')
     put(bar, 'background', fill === undefined ? '' : color(fill))
     while (bar.children.length > node.children.length) bar.lastElementChild!.remove()
     node.children.forEach(({ family, props }, at) => {
@@ -466,7 +478,7 @@ export class DomFabric {
     if (type === 'topTouchEnd') this.held.delete(event.pointerId)
     if (type === 'topTouchCancel') this.held.clear()
     const from = this.root.getBoundingClientRect()
-    const zoom = from.width / this.root.offsetWidth || 1
+    const zoom = this.zoom()
     const pageX = (event.clientX - from.x) / zoom
     const pageY = (event.clientY - from.y) / zoom
     this.touched(node, type, pageX, pageY, event.pointerId)
@@ -503,6 +515,18 @@ export class DomFabric {
     })
   }
 
+  private zoom(): number {
+    const style = this.root.ownerDocument?.defaultView?.getComputedStyle(this.root)
+    let width = style ? parseFloat(style.width) : 0
+    if (style && style.boxSizing !== 'border-box') {
+      for (const value of [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth]) {
+        width += parseFloat(value) || 0
+      }
+    }
+    width ||= this.root.offsetWidth
+    return width > 0 ? this.root.getBoundingClientRect().width / width || 1 : 1
+  }
+
   private places(): Map<Element, DOMRect> {
     const map = new Map<Element, DOMRect>()
     for (const element of this.root.querySelectorAll('.bn-view, .bn-text, .bn-image, .bn-svg')) map.set(element, element.getBoundingClientRect())
@@ -512,16 +536,16 @@ export class DomFabric {
   private move(before: Map<Element, DOMRect>, config: Props): void {
     const easing = config.update.type === 'spring' ? 'cubic-bezier(0.3, 1.5, 0.5, 1)' : 'ease-in-out'
     const shifted = new Map<Element, [number, number]>()
-    for (const element of this.root.querySelectorAll('.bn-view, .bn-text, .bn-image, .bn-svg')) {
+    const zoom = this.zoom()
+    for (const [element, now] of this.places()) {
       const old = before.get(element)
       if (!old) {
         if (config.create && before.has(element.parentElement!)) element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: config.duration })
         continue
       }
-      const now = element.getBoundingClientRect()
       const [px, py] = shifted.get(element.parentElement!) ?? [0, 0]
-      const x = old.x - now.x
-      const y = old.y - now.y
+      const x = (old.x - now.x) / zoom
+      const y = (old.y - now.y) / zoom
       shifted.set(element, [x, y])
       if (Math.abs(x - px) < 0.5 && Math.abs(y - py) < 0.5) continue
       element.animate([{ translate: `${x - px}px ${y - py}px` }, { translate: '0px 0px' }], { duration: config.duration, easing })
@@ -540,6 +564,14 @@ function sharper(sources: Props[] = []): string {
   return sources.length < 2 ? '' : sources.map(({ uri, scale }) => `${uri.replace(/\s/g, '%20')} ${scale}x`).join(', ')
 }
 
+function cssString(value: string): string {
+  return value.replace(/["\\\n\r\f]/g, char => char === '"' || char === '\\' ? '\\' + char : '\\' + char.charCodeAt(0).toString(16) + ' ')
+}
+
+function pictureSet(sources: Props[]): string {
+  return `image-set(${sources.map(({ uri, scale }) => `url("${cssString(uri)}") ${scale ?? 1}x`).join(', ')})`
+}
+
 function tabParts({ source, title, badgeValue }: Props): HTMLElement[] {
   const part = (name: string, text = ''): HTMLElement => {
     const element = document.createElement(name)
@@ -549,7 +581,7 @@ function tabParts({ source, title, badgeValue }: Props): HTMLElement[] {
   const parts = [part('span', title)]
   if (source) {
     const picture = part('i')
-    picture.style.maskImage = `image-set(${source.map(({ uri, scale }: Props) => `url("${uri}") ${scale}x`).join(', ')})`
+    picture.style.maskImage = pictureSet(source)
     parts.unshift(picture)
   }
   if (badgeValue) parts.push(part('b', badgeValue))
