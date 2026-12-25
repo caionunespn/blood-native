@@ -52,12 +52,10 @@ pub fn cover(s: State, mut v: native.View<Msg>, look: Look) {
                 if s.settled && s.drip.is_empty() {
                     v.call("drip", "intro", "load", "[\"drip\"]") { move r => .Drip(if r.ok { r.body.clone() } else { "missing" }) }
                 }
-                if !s.dripping {
-                    v.native("film", "ExpoVideo", props, frame) { v =>
-                        v.prop_object("player", "ExpoVideo", "VideoPlayer", s.intro)
-                        v.on_event("onFirstFrameRender") { move _ => .FilmReady }
-                        v.on_event("onMissing") { move _ => .Intro("missing") }
-                    }
+                v.native("film", "ExpoVideo", props, frame) { v =>
+                    v.prop_object("player", "ExpoVideo", "VideoPlayer", s.intro)
+                    v.on_event("onFirstFrameRender") { move _ => .FilmReady }
+                    v.on_event("onMissing") { move _ => .Intro("missing") }
                 }
                 if !s.drip.is_empty() && s.drip != "missing" {
                     v.native("drip", "ExpoVideo", props, native.Style { position: .Absolute, opacity: if s.dripping { 1.0 } else { 0.0 }, ..frame }) { v =>

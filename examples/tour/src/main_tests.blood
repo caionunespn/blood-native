@@ -214,7 +214,8 @@ test "only the drop repeats after the title settles" {
     t.view_event(drip, "onFirstFrameRender", "{}")
     assert t.screen.commands[1].ends_with("player.loop [true]")
     assert t.screen.commands[2].ends_with("player.play []")
-    assert !t.has(film)
+    assert t.has(film)
     t.tap("nav/home/cover/start")
     assert !t.has(drip)
+    assert !t.has(film)
 }
