@@ -1,0 +1,73 @@
+namespace app
+
+@derive(Eq, std.Json)
+pub struct State {
+    events: Vec<str> = []
+    cursor: u64 = 0
+}
+
+@derive(Eq)
+pub enum Msg { Record(str), Rewind, Next, Reset, Copy, Demo }
+
+fn State.feed(s: State) -> Feed {
+    let f = Feed {}
+    for i in 0..s.cursor { f.apply(s.events[i]) }
+    move f
+}
+
+fn State.trace(s: State) -> str {
+    let steps = ""
+    for i in 0..s.cursor {
+        if i > 0 { steps = "${steps}," }
+        steps = "${steps}[\"tap\",\"lab/${s.events[i]}\"]"
+    }
+    "{\"version\":1,\"steps\":[${steps}],\"require\":[\"lab/status\",\"Complete\"],\"expect\":[\"lab/title\",\"Today\"]}"
+}
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
+    match move msg {
+        .Record(key) => {
+            if s.cursor == 32 { return }
+            while s.events.len() > s.cursor { let _ = s.events.pop() catch { _ => return } }
+            s.events.push(move key)
+            s.cursor += 1
+        }
+        .Rewind => { if s.cursor > 0 { s.cursor -= 1 } }
+        .Next => { if s.cursor < s.events.len() { s.cursor += 1 } }
+        .Reset => { s = State {} }
+        .Copy => { cmds.copy_text(s.trace()) }
+        .Demo => {
+            s.events = ["bug", "start", "star", "refresh", "latest", "star", "late"]
+            s.cursor = s.events.len()
+        }
+    }
+}
+
+const ACTION: native.Style = native.Style { padding_y: 7.0, padding_x: 12.0, radius: 9.0, background: native.rgb(0x263346), color: native.WHITE, font_size: 15.0 }
+const LABEL: native.Style = native.Style { color: native.rgb(0xACBED2), font_size: 14.0 }
+
+pub fn draw(s: State, mut v: native.View<Msg>) {
+    let f = s.feed()
+    let status = f.status()
+    let event = if s.cursor == 0 { "ready" } else { s.events[s.cursor - 1].clone() }
+    v.col("lab", native.Style { flex: 1.0, justify: .Center, gap: 7.0, padding_x: 22.0, background: native.rgb(0x101923) }) { v =>
+        v.text("eyebrow", "NEWS   /   OFFLINE REPLAY", LABEL)
+        v.text("title", f.title, native.Style { color: native.WHITE, font_size: 32.0, weight: .Bold })
+        v.text("status", status, LABEL)
+        v.text("check", if status != "Complete" { "Return B before A. Today should win." } else if f.title == "Today" { "Pass   /   Latest story kept" } else { "Fail   /   A replaced the newer story" }, native.Style { color: native.rgb(0xF9BA84), font_size: 15.0 })
+        v.button("demo", "Load failing sequence", .Demo, ACTION)
+        v.button("bug", "Enable old behavior before A", .Record("bug"), ACTION)
+        v.button("start", "Start A", .Record("start"), ACTION)
+        v.button("refresh", "Refresh B", .Record("refresh"), ACTION)
+        v.button("latest", "Return B   ·   Today", .Record("latest"), ACTION)
+        v.button("late", "Return A   ·   Yesterday", .Record("late"), ACTION)
+        v.button("star", "Star   ·   ${f.stars}", .Record("star"), ACTION)
+        v.text("step", "Step ${s.cursor} of ${s.events.len()}   /   ${event}", LABEL)
+        v.row("time", native.Style { gap: 8.0 }) { v =>
+            v.button("prev", "Back", .Rewind, ACTION)
+            v.button("next", "Next", .Next, ACTION)
+            v.button("reset", "Reset", .Reset, ACTION)
+        }
+        v.button("copy", "Copy trace", .Copy, native.Style { padding_y: 10.0, background: native.rgb(0xC4122F), radius: 10.0, font_size: 16.0, color: native.WHITE })
+    }
+}

@@ -87,12 +87,12 @@ export function syncProject(project) {
   const name = /name:\s*"([^"]+)"/.exec(readFileSync(join(app, 'package.blood'), 'utf8'))?.[1] ?? 'app'
   const state = /((?:@[^\n]*\n\s*)*)pub struct State\b/.exec(source)?.[1] ?? ''
   const keeps = /\bJson\b/.test(state) || new RegExp(`impl\\s+std\\.Json\\s+for\\s+(${name}\\.)?State\\b`).test(source)
-  const starts = /pub fn (?:\w+\.)*init\s*\(/.test(source)
+  const starts = /^[ \t]*pub\s+fn\s+init\s*\(\s*\)/m.test(source)
   write(join(work, 'host/package.blood'), hostPackage(name, relative(join(work, 'host'), app)))
-  const hash = sourceHash(project)
+  const hash = sourceHash(project, hostSource(name, keeps, starts, ''))
   write(join(work, 'host/host.blood'), hostSource(name, keeps, starts, hash))
   write(join(work, '.gitignore'), '*\n')
-  return { name, keeps, hash }
+  return { name, keeps, starts, hash }
 }
 
 function hostPackage(name, path) {
@@ -192,10 +192,14 @@ pub fn close(lo: u32, hi: u32) -> u32 { if std.hot.try_box_drop<Box>(join(lo, hi
 `
 }
 
-export function sourceHash(project) {
+function sourceHash(project, host) {
   const hash = createHash('sha256')
+  hash.update(JSON.stringify([project.options.blood, host]))
   for (const root of [project.app, join(project.work, 'native')]) {
-    for (const path of bloodFiles(root)) hash.update(relative(root, path)).update(readFileSync(path))
+    for (const path of bloodFiles(root)) {
+      const data = readFileSync(path)
+      hash.update(JSON.stringify([relative(project.root, path).replaceAll('\\', '/'), data.length])).update(data)
+    }
   }
   return hash.digest('hex').slice(0, 16)
 }

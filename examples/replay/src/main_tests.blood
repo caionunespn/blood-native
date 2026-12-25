@@ -1,0 +1,53 @@
+namespace app
+
+test "rewind and branch on the late reply" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.tap("lab/demo")
+    assert t.text("lab/title") == "Yesterday"
+    t.tap("lab/time/prev")
+    assert t.text("lab/title") == "Today"
+    t.tap("lab/time/next")
+    assert t.text("lab/title") == "Yesterday"
+    t.tap("lab/time/prev")
+    t.tap("lab/star")
+    t.tap("lab/time/next")
+    assert t.text("lab/title") == "Today"
+    assert t.app.state.events.len() == 7
+}
+
+test "any completion order keeps the latest story" {
+    for os in [native.Platform.Ios, native.Platform.Android, native.Platform.Web] {
+        for order in 0..3 {
+            let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: os }, draw, on)
+            t.tap("lab/start")
+            if order == 0 { t.tap("lab/late") }
+            t.tap("lab/refresh")
+            if order == 1 { t.tap("lab/late") }
+            t.tap("lab/latest")
+            if order == 2 { t.tap("lab/late") }
+            assert t.text("lab/status") == "Complete"
+            assert t.text("lab/title") == "Today"
+        }
+    }
+}
+
+test "interruptions and duplicate replies never displace the latest result" {
+    for seed in 0..64 {
+        let t = native.Test.open<State, Msg>(State {}, draw, on)
+        t.tap("lab/start")
+        t.tap("lab/refresh")
+        t.tap("lab/latest")
+        let n = seed
+        for _ in 0..3 {
+            if n % 4 == 0 { t.tap("lab/star") }
+            else if n % 4 == 1 { t.tap("lab/late") }
+            else if n % 4 == 2 { t.tap("lab/latest") }
+            else {
+                t.leave()
+                t.come_back()
+            }
+            n = n / 4
+            assert t.text("lab/title") == "Today"
+        }
+    }
+}
