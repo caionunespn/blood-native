@@ -16,8 +16,7 @@ export class ReloadState {
     }
   }
 
-  open<T extends Engine>(create: () => T): T {
-    const engine = create()
+  open<T extends Engine>(create: () => T, engine: T = create()): T {
     if (this.saved === null) return engine
     try {
       this.outcome = engine.load(this.saved) ? 'restored' : 'incompatible'

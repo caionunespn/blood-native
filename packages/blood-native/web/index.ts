@@ -1,3 +1,4 @@
+import { inspect } from './inspector'
 import { CompiledEngine, type CompiledApp } from '../src/engine'
 import { Host } from '../src/host'
 import { checkedLimit } from '../src/profile'
@@ -19,11 +20,13 @@ let host: Host | null = null
 let engine: CompiledEngine | null = null
 let limit = 0
 let revision = 0
-const reload = new ReloadState()
+let reload = new ReloadState()
+let generation = 0
 
 function profile(steps = 120): void {
   limit = checkedLimit(steps)
   host?.profile(limit)
+  generation++
 }
 
 function history() {
@@ -57,15 +60,20 @@ async function start(): Promise<void> {
     }
     const module = await WebAssembly.compile(await response.arrayBuffer())
     if (request !== revision) return
-    if (engine) reload.capture(engine)
-    host?.stop()
-    host = null
-    engine = null
-    document.getElementById('problem')!.hidden = true
-    engine = reload.open(() => {
+    const create = () => {
       const instance = new WebAssembly.Instance(module, { env: {} })
       return new CompiledEngine(instance.exports as unknown as CompiledApp, 'wasm')
-    })
+    }
+    const prepared = create()
+    const attempt = new ReloadState()
+    if (engine) attempt.capture(engine)
+    const replacement = attempt.open(create, prepared)
+    host?.stop()
+    reload = attempt
+    generation++
+    host = null
+    engine = replacement
+    document.getElementById('problem')!.hidden = true
     host = new Host(1, engine, new Browser(root, shape.top, shape.bottom, pictures), fail)
     host.profile(limit)
     host.start()
@@ -91,6 +99,7 @@ Object.assign(globalThis, {
 start()
 
 if (document.documentElement.dataset.live !== undefined) {
+  if (new URLSearchParams(location.search).has('inspect')) inspect(history, profile, () => generation)
   const events = new EventSource('events')
   events.onmessage = () => void start()
 }
