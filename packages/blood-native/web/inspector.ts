@@ -38,11 +38,14 @@ body:has(#bn-inspect) { grid-template-columns: 393px minmax(365px, 485px); justi
 #bn-inspect h3 { margin:20px 0 6px; font-size:16px; }
 #bn-inspect p { color:var(--dim); margin:6px 0 12px; }
 #bn-inspect footer { gap:6px 16px; font-weight:600; overflow-wrap:anywhere; }
+#bn-jump { display:none; }
 @media (max-width: 920px) {
   body:has(#bn-inspect) { grid-template-columns:minmax(0, 485px); gap:36px; padding:24px 10px; }
 }
 @media (max-width: 500px) {
-  body:has(#bn-inspect) { grid-template-rows:100dvh auto; gap:0; padding:0; }
+  body:has(#bn-inspect) { grid-template-rows:44px calc(100dvh - 44px) auto; gap:0; padding:0; }
+  #bn-jump { display:block; width:100%; text-align:center; line-height:44px; font-size:15px; color:inherit; background:light-dark(#fff,#241f22); }
+  #bn-inspect { min-height:100dvh; }
   #bn-inspect { padding:16px; border-radius:0; }
 }
 </style>
@@ -50,6 +53,16 @@ body:has(#bn-inspect) { grid-template-columns: 393px minmax(365px, 485px); justi
 <div class="legend"><span>Engine</span><span>Host</span><small></small></div>
 <div class="rows"></div>
 <h3></h3><p></p><footer></footer>`
+  const jump = document.createElement('a')
+  jump.id = 'bn-jump'
+  jump.href = '#bn-inspect'
+  jump.textContent = 'Show render timeline ↓'
+  jump.onclick = event => {
+    event.preventDefault()
+    panel.scrollIntoView()
+    pause.focus({ preventScroll: true })
+  }
+  document.body.prepend(jump)
   document.body.append(panel)
   const [pause, clear] = Array.from(panel.querySelectorAll('button'))
   const list = panel.querySelector<HTMLElement>('.rows')!
@@ -64,9 +77,10 @@ body:has(#bn-inspect) { grid-template-columns: 393px minmax(365px, 485px); justi
     const { current, rows } = timeline(samples, selected)
     panel.querySelector('small')!.textContent = rows.length + ' / 120 steps'
     const offset = list.scrollTop
-    list.replaceChildren()
-    for (const row of rows) {
-      const button = document.createElement('button')
+    while (list.childElementCount > rows.length) list.lastElementChild!.remove()
+    for (const [index, row] of rows.entries()) {
+      const button = (list.children[index] as HTMLButtonElement | undefined) ?? document.createElement('button')
+      button.tabIndex = row.step === current?.step ? 0 : -1
       button.type = 'button'
       button.setAttribute('aria-pressed', String(row.step === current?.step))
       button.innerHTML = `#${row.step}<b><i style="width:${row.engine}%"></i><i style="width:${row.host}%"></i></b><span>${row.total} ms</span>`
@@ -77,7 +91,7 @@ body:has(#bn-inspect) { grid-template-columns: 393px minmax(365px, 485px); justi
         draw(samples)
         list.querySelector<HTMLElement>('[aria-pressed=true]')!.focus({ preventScroll: true })
       }
-      list.append(button)
+      if (!button.parentNode) list.append(button)
     }
     list.scrollTop = offset
     panel.querySelector('h3')!.textContent = current ? `Step ${current.step} · ${countLabel(current.operations, 'operation')} · ${countLabel(current.commits, 'commit')}` : 'No steps recorded'
@@ -91,6 +105,13 @@ body:has(#bn-inspect) { grid-template-columns: 393px minmax(365px, 485px); justi
     }
   }
 
+  list.onkeydown = event => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+    event.preventDefault()
+    const active = document.activeElement
+    const next = event.key === 'ArrowUp' ? active?.previousElementSibling : active?.nextElementSibling
+    if (next instanceof HTMLButtonElement) next.focus()
+  }
   pause.onclick = () => {
     frozen = frozen ? undefined : history()
     selected = undefined
