@@ -66,6 +66,14 @@ const SVG_ATTRS: Record<string, string> = {
   strokeMiterlimit: 'stroke-miterlimit',
 }
 
+const PURPOSES: Record<string, string> = {
+  username: 'username',
+  password: 'current-password',
+  newPassword: 'new-password',
+  emailAddress: 'email',
+  oneTimeCode: 'one-time-code',
+}
+
 const KEYBOARDS: Record<string, string> = {
   'email-address': 'email',
   'number-pad': 'numeric',
@@ -343,6 +351,7 @@ export class DomFabric {
       else input.removeAttribute('maxlength')
       if (!props.multiline) input.type = props.secureTextEntry ? 'password' : 'text'
       input.inputMode = KEYBOARDS[props.keyboardType] ?? 'text'
+      say(input, 'autocomplete', PURPOSES[props.textContentType])
       input.enterKeyHint = props.returnKeyType === 'default' ? '' : (props.returnKeyType ?? '')
       input.autocapitalize = props.autoCapitalize ?? ''
       input.setAttribute('autocorrect', props.autoCorrect === false ? 'off' : 'on')

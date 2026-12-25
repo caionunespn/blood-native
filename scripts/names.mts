@@ -1,6 +1,8 @@
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
+const ROLES: Record<string, string> = { search_role: 'search', email_content: 'emailAddress' }
+
 const groups: Record<string, Record<string, string>> = {
   V: {
     VIEW: 'View', ROOT: 'RNCSafeAreaProvider', TEXT: 'Paragraph', SPAN: 'VirtualText', RAW_TEXT: 'RawText', IMAGE: 'Image',
@@ -54,8 +56,8 @@ const groups: Record<string, Record<string, string>> = {
     ui-monospace ui-serif ui-rounded monospace serif SystemCondensed sans-serif-condensed box-none box-only push modal formSheet transparentModal fullScreenModal
     fade slide_from_right slide_from_bottom flip simple_push while-editing dark light username password oneTimeCode
     fast Normal pageSheet minimal slide_from_left
-    sfSymbol template inherit`
-    .split(/\s+/).map((name) => [(/^\d/.test(name) ? 'W' : '') + name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/-/g, '_').toUpperCase(), name === 'search_role' ? 'search' : name])),
+    sfSymbol template inherit newPassword email_content email password-new sms-otp`
+    .split(/\s+/).map((name) => [(/^\d/.test(name) ? 'W' : '') + name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/-/g, '_').toUpperCase(), ROLES[name] ?? name])),
   C: Object.fromEntries(`focus blur setTextAndSelection scrollTo scrollToEnd setValue setNativeValue setNativeRefreshing setRefreshing flashScrollIndicators`
     .split(/\s+/).map((name) => [name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase(), name])),
 }
