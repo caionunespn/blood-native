@@ -63,7 +63,8 @@ export function jdkVersion(jdk = findJdk()) {
 
 export function findNdk() {
   if (process.env.ANDROID_NDK_HOME && existsSync(process.env.ANDROID_NDK_HOME)) return process.env.ANDROID_NDK_HOME
-  const folders = ['Library/Android/sdk', 'Android/Sdk', 'AppData/Local/Android/Sdk']
+  const folders = ['Library/Android/sdk', 'Android/Sdk']
+  if (process.platform === 'win32') folders.push('AppData/Local/Android/Sdk')
   const homes = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, ...folders.map((folder) => join(homedir(), folder))]
   for (const home of homes) {
     const root = home && join(home, 'ndk')
