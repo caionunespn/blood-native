@@ -679,6 +679,9 @@ priv fn Runtime.signal<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Ru
         if r.view.capturing {
             if e.name == E_REFRESH { let _ = r.capture.record(.Pull(r.view.recorded_path(at))) }
             if e.name == E_DISMISSED { let _ = r.capture.record(.SwipeBack(r.view.recorded_path(at))) }
+            if e.name == E_HEADER_BACK_BUTTON_CLICKED && at == r.view.back_node() && !r.view.recorded_path(at).is_empty() {
+                let _ = r.capture.record(.Back)
+            }
         }
         r.dispatch(r.view.msgs[m.to_u64()].clone(), on)
     }

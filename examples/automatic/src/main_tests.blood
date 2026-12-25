@@ -42,5 +42,11 @@ test "a full trace leaves the final count available for export" {
     assert !t.has("meter/actions")
     assert !t.has("meter/reset")
     t.tap("meter/copy")
-    assert !t.called("clipboard", "copy").is_empty()
+    let expected = "{\"version\":1,\"steps\":["
+    for i in 0..64 {
+        if i > 0 { expected.push(",") }
+        expected.push("[\"tap\",\"meter/actions/more\"]")
+    }
+    expected.push("],\"expect\":[\"meter/count\",\"64\"]}")
+    assert t.called("clipboard", "copy") == "[${std.json.encode(expected)}]"
 }

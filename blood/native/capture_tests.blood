@@ -127,3 +127,13 @@ test "back and dismissal on an excluded screen leave no trace" {
         assert !t.app.state.second && t.app.capture.steps == [Recorded.OpenTab("tabs/second")]
     }
 }
+
+test "header back records the active screen and respects exclusions" {
+    for hidden in [false, true] {
+        let t = Test.open_in<CaptureState, CaptureMsg>(CaptureState { enabled: hidden, second: true }, Env { platform: .Ios }, draw_capture_tabs, on_capture)
+        let slot = t.slot("tabs/second/nav/detail")
+        t.numbers(slot, E_HEADER_BACK_BUTTON_CLICKED, [])
+        assert !t.app.state.second
+        if hidden { assert t.app.capture.steps.is_empty() } else { assert t.app.capture.steps == [Recorded.Back] }
+    }
+}
