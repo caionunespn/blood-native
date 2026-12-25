@@ -305,6 +305,7 @@ export class DomFabric {
 
   private paint(node: Node, element: HTMLElement | SVGElement): void {
     const { family, props } = node
+    say(element, 'data-testid', props.testID)
     if (family.view in SVG_SHAPES) {
       paintShape(element as SVGElement, props)
       return
@@ -352,7 +353,6 @@ export class DomFabric {
     if (pressable(props)) element.tabIndex = 0
     else element.removeAttribute('tabindex')
     say(element, 'aria-label', props.accessibilityLabel)
-    say(element, 'data-testid', props.testID)
     for (const key of Object.keys(family.style)) if (!(key in next)) put(element, key, '')
     for (const [key, value] of Object.entries(next)) if (family.style[key] !== value) put(element, key, value)
     family.style = next

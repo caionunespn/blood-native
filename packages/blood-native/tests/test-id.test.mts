@@ -21,11 +21,12 @@ test('a test id is data-testid in the browser, and goes away again', (t) => {
   }
   const previous = { document: globalThis.document, addEventListener: globalThis.addEventListener }
   t.after(() => { Object.assign(globalThis, previous) })
-  Object.assign(globalThis, { document: { createElement: element }, addEventListener: () => {} })
+  Object.assign(globalThis, { document: { createElement: element, createElementNS: (_: string, tagName: string) => element(tagName) }, addEventListener: () => {} })
   const dom = new DomFabric(root as unknown as HTMLElement, { top: 0, bottom: 0 })
-  const view = dom.createNode(2, 'View', 1, { testID: 'save' }, {})
-  dom.completeRoot(1, [view])
-  assert.equal(root.children[0].attrs.get('data-testid'), 'save')
-  dom.completeRoot(1, [dom.cloneNodeWithNewProps(view, { testID: null })])
-  assert.equal(root.children[0].attrs.has('data-testid'), false)
+  const views = ['View', 'RNSVGGroup'].map((name, index) => dom.createNode(index + 2, name, 1, { testID: name }, {}))
+  dom.completeRoot(1, views)
+  const shown = [...root.children]
+  assert.deepEqual(shown.map((child) => child.attrs.get('data-testid')), ['View', 'RNSVGGroup'])
+  dom.completeRoot(1, views.map((view) => dom.cloneNodeWithNewProps(view, { testID: null })))
+  assert.deepEqual(shown.map((child) => child.attrs.has('data-testid')), [false, false])
 })
