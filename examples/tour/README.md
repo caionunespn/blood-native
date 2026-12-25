@@ -7,3 +7,13 @@ For a development preview, change to `examples/tour` and run `npm start -- --go 
 Open **Pulse**. Slowly slide up over the drop to open the iris. Slide down to reverse. Tap the artwork or Morph to move one pose forward with a selection haptic. Back out and reopen to reset. Enable Reduce Motion for discrete poses. Try Cards for a throw gesture, Sheets for native inputs, and Lists for a jump to row 5,000.
 
 The drop takes inspiration from [Blood’s interactive WebAssembly demo](https://blood-lang.org/). Pulse uses 24 native shapes and springs. [Its source](src/pulse.blood) shows how to drive them from a vertical scroll offset.
+
+## Liquid
+
+Open Liquid, tap a blob to splash it, then hold and drag to pull the fluid. Rotate the phone to give the canvas more room. The upstream demo pauses animation with Reduce Motion.
+
+[Anomaly](https://github.com/anomalyco) wrote the [Blood fluid simulation](https://github.com/anomalyco/blood/blob/8b1bc3813c07cb491d86aebfea9687aebc744663/site/airlock/ink.blood) and the [WebGL2 renderer and input handlers](https://github.com/anomalyco/blood/blob/8b1bc3813c07cb491d86aebfea9687aebc744663/site/Finale.tsx) for [blood-lang.org](https://blood-lang.org/#wasm). Tour hosts that exhibit inside an Expo WebView using Blood Native's native view bridge. The simulation runs as WebAssembly. This screen requires WebView, WebGL2 and WebAssembly.
+
+The [upstream MIT license](fluid/LICENSE) covers the unmodified Finale source snapshot in `fluid/Finale.tsx.txt` and [airlock.wasm](https://github.com/anomalyco/blood/blob/8b1bc3813c07cb491d86aebfea9687aebc744663/site/wasm-bin/airlock.wasm). Metro extracts the renderer, embeds the binary locally and replaces the website shell with a touch surface. Tapping plays the original drop sound using Anomaly’s [sound synthesizer](https://github.com/anomalyco/blood/blob/8b1bc3813c07cb491d86aebfea9687aebc744663/site/vendor/landing-base/public/wasm/blood_sfx.wasm) and [buffer code](https://github.com/anomalyco/blood/blob/8b1bc3813c07cb491d86aebfea9687aebc744663/site/vendor/landing-base/src/landing/bloodSfx.ts) under the same MIT license. Website music and alternate colors are disabled. There are no remote script calls.
+
+Run `node fluid/check.cjs` to verify the binary and the splash and pull behavior. Restart Metro after changing the embed.

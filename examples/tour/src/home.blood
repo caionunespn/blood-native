@@ -1,6 +1,6 @@
 namespace app
 
-const ORDER: [u64; 12] = [11, 10, 0, 2, 1, 8, 3, 4, 5, 6, 7, 9]
+const ORDER: [u64; 13] = [12, 11, 10, 0, 2, 1, 8, 3, 4, 5, 6, 7, 9]
 
 pub fn home(mut v: native.View<Msg>, look: Look, visible: bool) {
     let top = v.env.top + 12.0

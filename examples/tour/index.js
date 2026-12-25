@@ -1,3 +1,4 @@
+import { TurboModuleRegistry } from 'react-native'
 import { services } from 'blood-native'
 import 'blood-native/entry'
 
@@ -7,5 +8,16 @@ services.add('heart', {
     let beats = 0
     const timer = setInterval(() => run(++beats), 800)
     return { remove: () => clearInterval(timer) }
+  },
+})
+
+services.add('liquid', {
+  navigate: ({ url, lockIdentifier }) => {
+    const allow = url === 'about:blank' || url.startsWith('data:text/html')
+    TurboModuleRegistry.get('RNCWebViewModule')?.shouldStartLoadWithLockIdentifier(allow, lockIdentifier)
+  },
+  load: () => {
+    const html = require('./fluid/.build/module.js')
+    return { newSource: { html }, javaScriptEnabled: true, scrollEnabled: false, bounces: false, opaque: false }
   },
 })
