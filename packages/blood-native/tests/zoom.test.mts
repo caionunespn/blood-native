@@ -126,3 +126,11 @@ test('the next row is measured before the previous row starts moving', (t) => {
   dom.configureNextLayoutAnimation({ duration: 100, update: { type: 'easeInEaseOut' } }, () => {})
   show([140, 100, 100])
 })
+
+test('fractional border box widths preserve touch and layout coordinates', (t) => {
+  const { dom, root, rows } = open(t, 0.8)
+  const rect = root.getBoundingClientRect.bind(root)
+  root.getBoundingClientRect = () => ({ ...rect(), width: 393.375 * 0.8 })
+  Object.assign(root, { ownerDocument: { defaultView: { getComputedStyle: () => ({ width: '393.375px', boxSizing: 'border-box' }) } } })
+  assert.ok(Math.abs(dom.getBoundingClientRect(rows[1])[1] - 100) < 1e-6)
+})

@@ -34,6 +34,10 @@ pub fn action(mut v: native.View<Msg>, look: Look, key: str, label: str, move ms
 
 pub fn system_action(mut v: native.View<Msg>, look: Look, key: str, label: str, move msg: Msg, style: native.Style, disabled: bool) {
     if !look.swift_ui {
+        if disabled {
+            v.text(key, label, native.Style { opacity: 0.5, text_align: .Center, ..style })
+            return
+        }
         v.button(key, label, move msg, style)
         return
     }

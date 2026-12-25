@@ -323,6 +323,7 @@ function exhibit(canvas:HTMLCanvasElement, stats:HTMLElement, wasm:Liquid) {
   }
   // A finger may be starting a scroll, so a tap counts only when it lifts.
   function lift(e:PointerEvent) {
+    if (!e.isPrimary) return
     if (e.pointerType==="touch" && held && performance.now()-pressed<HOLD) splash()
     release()
   }
@@ -333,7 +334,10 @@ function exhibit(canvas:HTMLCanvasElement, stats:HTMLElement, wasm:Liquid) {
     wasm.airlock_splash(drops,count,x,y,18)
     playSfx("drop")
   }
-  function release() { held = false; dx = dy = 0 }
+  function release(e?:Event) {
+    if (e && "isPrimary" in e && e.isPrimary === false) return
+    held = false; dx = dy = 0
+  }
   function key(e:KeyboardEvent) {
     if (motion.matches || !visible) return
     if (e.key===" " || e.key==="Enter") {

@@ -43,3 +43,7 @@ for (const track of tracks) {
   assert.equal(track.length, 6816)
   assert.ok(Math.abs(Math.max(...track.map(Math.abs)) - 0.34) < 0.00001)
 }
+const handlers = html.slice(html.indexOf('function lift('), html.indexOf('function hold('))
+const touch = {held: true, pressed: 0, HOLD: 200, performance: {now: () => 300}, release() { touch.held = false }}
+runInNewContext(handlers + '; lift({isPrimary:false,pointerType:"touch"})', touch)
+assert.equal(touch.held, true)

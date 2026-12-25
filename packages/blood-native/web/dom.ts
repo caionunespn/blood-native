@@ -516,7 +516,15 @@ export class DomFabric {
   }
 
   private zoom(): number {
-    return this.root.getBoundingClientRect().width / this.root.offsetWidth || 1
+    const style = this.root.ownerDocument?.defaultView?.getComputedStyle(this.root)
+    let width = style ? parseFloat(style.width) : 0
+    if (style && style.boxSizing !== 'border-box') {
+      for (const value of [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth]) {
+        width += parseFloat(value) || 0
+      }
+    }
+    width ||= this.root.offsetWidth
+    return width > 0 ? this.root.getBoundingClientRect().width / width || 1 : 1
   }
 
   private places(): Map<Element, DOMRect> {

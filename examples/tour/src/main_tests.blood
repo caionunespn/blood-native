@@ -227,6 +227,7 @@ test "controls update a badge, share only on request and reset" {
         t.tap("nav/home/cover/start")
         t.tap("nav/home/page/13")
         let path = "nav/page/page"
+        assert !t.has("$path/actions/share/label")
         t.type_text("$path/form/identity/name", "Ada")
         t.tap("$path/form/group/types/AB-")
         assert t.text("$path/badge/person") == "Ada"
