@@ -1,0 +1,8 @@
+namespace native
+
+fn Recorder.long_press(mut r: Recorder, path: str, ms: u64) {
+    if r.cursor + 3 > r.limit || r.cursor + 3 > 64 || ms > 5000 { return }
+    if !r.record(.Press(path.clone())) { return }
+    let _ = r.record(.Wait(ms))
+    let _ = r.record(.Release(path.clone()))
+}

@@ -208,7 +208,10 @@ pub fn Runtime.tab_moved<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: 
     r.view.tab_bars[bar].moves = e.n[0].to_u32()
     if e.by == "programmatic-js" { return }
     let tab = r.view.tree.find(id.child(e.text))
-    if tab != NONE { r.dispatch(r.view.msgs[r.view.tree.nodes[tab.to_u64()].press.to_u64()].clone(), on) }
+    if tab != NONE {
+        if r.view.capturing { let _ = r.capture.record(.OpenTab(r.view.recorded_path(tab))) }
+        r.dispatch(r.view.msgs[r.view.tree.nodes[tab.to_u64()].press.to_u64()].clone(), on)
+    }
 }
 
 pub fn Runtime.tab_room<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>, e: Native) {

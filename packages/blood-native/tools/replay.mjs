@@ -21,7 +21,7 @@ function target(value) {
   return literal(value)
 }
 
-function action(step) {
+function action(step, index, steps) {
   check(Array.isArray(step), 'Expected an action tuple')
   const [kind, value] = step
   if (step.length === 1 && ['back', 'leave', 'come_back', 'settle'].includes(kind)) return ['t.' + kind + '()']
@@ -31,6 +31,9 @@ function action(step) {
     return ['t.wait(' + value + '.0)']
   }
   check(['tap', 'pull', 'swipe_back', 'press', 'release', 'cancel', 'open_tab'].includes(kind), 'Unsupported action')
+  if (kind === 'release' && steps[index - 1]?.[0] === 'wait' && steps[index - 2]?.[0] === 'press' && steps[index - 2][1] === value) {
+    return ['t.release(' + target(value) + ')']
+  }
   return ['assert t.has(' + target(value) + ')', 't.' + kind + '(' + target(value) + ')']
 }
 

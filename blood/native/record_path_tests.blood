@@ -1,0 +1,34 @@
+namespace native
+
+test "recording resolves only stable visible paths and skips layout wrappers" {
+    let v = View.new<u32>()
+    v.start(Env {})
+    v.button("early", "Early", 1, Style {})
+    assert v.recorded_path(1).is_empty()
+    v.record_interactions()
+    assert v.recorded_path(1).is_empty()
+    let _ = v.begin("page", V_VIEW, Style {})
+    let _ = v.wrap("~content", V_VIEW, Style {})
+    let ok = v.leaf("ok", V_TEXT, Style {})
+    assert v.recorded_path(ok) == "page/ok"
+    v.exclude_from_recording("private")
+    let _ = v.begin("private", V_VIEW, Style {})
+    let _ = v.wrap("~content", V_VIEW, Style {})
+    let nested = v.leaf("child", V_TEXT, Style {})
+    assert v.capture_keys[nested.to_u64()].is_empty()
+    v.close()
+    assert v.recorded_path(nested).is_empty()
+    v.close()
+    for key in ["invalid key", "looks/valid", ""] {
+        let bad = v.leaf(key, V_TEXT, Style {})
+        assert v.capture_keys[bad.to_u64()].is_empty()
+        assert v.recorded_path(bad).is_empty()
+    }
+    v.close()
+    v.close()
+    v.finish()
+    v.start(Env {})
+    v.button("ok", "New", 1, Style {})
+    assert v.recorded_path(1).is_empty() && v.capture_keys.is_empty()
+    v.finish()
+}
