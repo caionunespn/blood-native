@@ -6,7 +6,7 @@ pub struct State {
 }
 
 @derive(Eq)
-pub enum Msg { Record(str), Rewind, Next, Reset, Copy, Demo }
+pub enum Msg { Record(str), Rewind, Next, Reset, Copy(native.Platform), Demo }
 
 fn State.action(s: State, i: u64) -> str {
     match s.log.steps[i] {
@@ -27,8 +27,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .Rewind => s.log.rewind()
         .Next => s.log.next()
         .Reset => { s = State {} }
-        .Copy => {
-            let goal = native.TraceGoal { path: "lab/title", text: "Today", require_path: "lab/status", require_text: "Complete" }
+        .Copy(platform) => {
+            let goal = native.TraceGoal { platform, path: "lab/title", text: "Today", require_path: "lab/status", require_text: "Complete" }
             cmds.copy_text(s.log.trace(goal))
         }
         .Demo => {
@@ -65,6 +65,6 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
             v.button("next", "Next", .Next, ACTION)
             v.button("reset", "Reset", .Reset, ACTION)
         }
-        v.button("copy", "Copy trace", .Copy, native.Style { padding_y: 10.0, background: native.rgb(0xC4122F), radius: 10.0, font_size: 16.0, color: native.WHITE })
+        v.button("copy", "Copy trace", .Copy(v.env.platform), native.Style { padding_y: 10.0, background: native.rgb(0xC4122F), radius: 10.0, font_size: 16.0, color: native.WHITE })
     }
 }

@@ -52,13 +52,18 @@ test "interruptions and duplicate replies never displace the latest result" {
     }
 }
 
-test "the copied trace is the seven-step fixture on both phone hosts" {
+test "the copied seven-step trace targets the active platform" {
     let fixture = "{\"version\":1,\"steps\":[[\"tap\",\"lab/bug\"],[\"tap\",\"lab/start\"],[\"tap\",\"lab/star\"],[\"tap\",\"lab/refresh\"],[\"tap\",\"lab/latest\"],[\"tap\",\"lab/star\"],[\"tap\",\"lab/late\"]],\"require\":[\"lab/status\",\"Complete\"],\"expect\":[\"lab/title\",\"Today\"]}"
-    for platform in [native.Platform.Ios, native.Platform.Android] {
+    for platform in [native.Platform.Ios, native.Platform.Android, native.Platform.Web] {
+        let expected = match platform {
+            .Ios => fixture.clone()
+            .Android => fixture.replace("\"require\"", "\"platform\":\"Android\",\"require\"")
+            .Web => fixture.replace("\"require\"", "\"platform\":\"Web\",\"require\"")
+        }
         let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
         t.tap("lab/demo")
         t.tap("lab/copy")
-        assert t.called("clipboard", "copy") == "[${std.json.encode(fixture)}]"
+        assert t.called("clipboard", "copy") == "[${std.json.encode(expected)}]"
         t.tap("lab/time/reset")
         assert t.app.state.log.steps.is_empty()
     }

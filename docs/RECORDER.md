@@ -34,7 +34,7 @@ let trace = log.trace(goal)
 if !trace.is_empty() { cmds.copy_text(trace) }
 ```
 
-Call this from a message handler after a deliberate copy action. Paste the result into a file and [run the replay CLI](REPLAY.md). The optional prerequisite keeps incomplete requests out of a reduction. The default target is Ios, which omits the platform field. You can also select Web.
+Call this from a message handler after a deliberate copy action. Paste the result into a file and [run the replay CLI](REPLAY.md). The optional prerequisite keeps incomplete requests out of a reduction. The default target is Ios, which omits the platform field. The replay app passes `v.env.platform` with its copy message so Android and Web traces target the same platform on replay.
 
 Invalid goals or a malformed active prefix return an empty string. Paths accept 1 through 160 ASCII letters, digits, dots, slashes, underscores or hyphens. Assertion text allows up to 240 UTF-8 bytes. It excludes ASCII controls below 32, dollar signs and Unicode line and paragraph separators.
 
