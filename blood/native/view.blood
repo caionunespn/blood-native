@@ -425,7 +425,8 @@ pub fn View.label<Msg>(mut v: View<Msg>, text: str) {
 }
 
 pub fn View.test_id<Msg>(mut v: View<Msg>, id: str) {
-    let i = v.parent()
+    let open = v.parent()
+    let i = if v.fills_scroll(open.to_u64()) { v.tree.nodes[open.to_u64()].parent } else { open }
     v.set_str(i, K_TEST_ID, id)
 }
 

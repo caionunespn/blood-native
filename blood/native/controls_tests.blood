@@ -205,6 +205,7 @@ priv fn draw_test_ids(s: Form, mut v: View<FormMsg>) {
         if !s.wifi { v.test_id("save") }
         v.text("label", "Save", Style {})
     }
+    v.scroll("story", Style {}) { v => v.test_id("story") }
     v.row("bare", Style {}) { v => v.text("t", "Hello", Style {}) }
     v.switch("wifi", s.wifi, CLEAR) { on => .Wifi(on) }
 }
@@ -213,6 +214,7 @@ test "a test id reaches the phone and goes away again" {
     for platform in [Platform.Ios, Platform.Android] {
         let t = Test.open_in<Form, FormMsg>(Form {}, Env { platform }, draw_test_ids, on_form)
         assert t.prop("save", "testID") == "save"
+        assert t.prop("story", "testID") == "story"
         assert t.prop("bare", "testID") == ""
         t.flip("wifi", true)
         assert t.prop("save", "testID") == ""
