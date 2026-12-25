@@ -1,0 +1,107 @@
+namespace native
+
+@derive(Eq, std.Json)
+pub enum Recorded {
+    Tap(str), Press(str), Release(str), Cancel(str), Pull(str), SwipeBack(str), OpenTab(str),
+    Wait(u64), Back, Leave, ComeBack, Settle
+}
+
+@derive(Eq, std.Json)
+pub struct Recorder {
+    steps: Vec<Recorded> = []
+    cursor: u64 = 0
+    limit: u64 = 64
+}
+
+pub struct TraceGoal {
+    path: str
+    text: str
+    require_path: str = ""
+    require_text: str = ""
+    platform: Platform = .Ios
+}
+
+priv fn trace_path(path: str) -> bool {
+    if path.is_empty() || path.len() > 160 { return false }
+    for i in 0..path.len() {
+        let c = path.byte(i)
+        if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') { continue }
+        if c != '_' && c != '.' && c != '/' && c != '-' { return false }
+    }
+    true
+}
+
+priv fn trace_text(text: str) -> bool {
+    if text.len() > 240 { return false }
+    for c in text.chars() {
+        if c < 32 || c == 36 || c == 0x2028 || c == 0x2029 { return false }
+    }
+    true
+}
+
+priv fn Recorded.valid(step: Recorded) -> bool {
+    match step {
+        .Tap(p) => trace_path(p)
+        .Press(p) => trace_path(p)
+        .Release(p) => trace_path(p)
+        .Cancel(p) => trace_path(p)
+        .Pull(p) => trace_path(p)
+        .SwipeBack(p) => trace_path(p)
+        .OpenTab(p) => trace_path(p)
+        .Wait(ms) => ms <= 5000
+        _ => true
+    }
+}
+
+pub fn Recorder.record(mut r: Recorder, move step: Recorded) -> bool {
+    if r.cursor >= r.limit || r.cursor >= 64 || r.cursor > r.steps.len() || !step.valid() { return false }
+    r.steps.truncate(r.cursor)
+    r.steps.push(move step)
+    r.cursor += 1
+    true
+}
+
+pub fn Recorder.rewind(mut r: Recorder) {
+    if r.cursor > 0 { r.cursor -= 1 }
+}
+
+pub fn Recorder.next(mut r: Recorder) {
+    if r.cursor < r.steps.len() && r.cursor < r.limit && r.cursor < 64 { r.cursor += 1 }
+}
+
+priv fn Recorded.tuple(step: Recorded) -> str {
+    match step {
+        .Tap(p) => "[\"tap\",\"$p\"]"
+        .Press(p) => "[\"press\",\"$p\"]"
+        .Release(p) => "[\"release\",\"$p\"]"
+        .Cancel(p) => "[\"cancel\",\"$p\"]"
+        .Pull(p) => "[\"pull\",\"$p\"]"
+        .SwipeBack(p) => "[\"swipe_back\",\"$p\"]"
+        .OpenTab(p) => "[\"open_tab\",\"$p\"]"
+        .Wait(ms) => "[\"wait\",$ms]"
+        .Back => "[\"back\"]"
+        .Leave => "[\"leave\"]"
+        .ComeBack => "[\"come_back\"]"
+        .Settle => "[\"settle\"]"
+    }
+}
+
+pub fn Recorder.trace(r: Recorder, goal: TraceGoal) -> str {
+    if r.cursor > 64 || r.cursor > r.limit || r.cursor > r.steps.len() { return "" }
+    if !trace_path(goal.path) || !trace_text(goal.text) { return "" }
+    let out = "{\"version\":1,\"steps\":["
+    for i in 0..r.cursor {
+        if !r.steps[i].valid() { return "" }
+        if i > 0 { out.push(",") }
+        out.push(r.steps[i].tuple())
+    }
+    out.push("]")
+    if goal.platform is .Android { out.push(",\"platform\":\"Android\"") }
+    if goal.platform is .Web { out.push(",\"platform\":\"Web\"") }
+    if !goal.require_path.is_empty() || !goal.require_text.is_empty() {
+        if !trace_path(goal.require_path) || !trace_text(goal.require_text) { return "" }
+        out.push(",\"require\":[\"${goal.require_path}\",${std.json.encode(goal.require_text)}]")
+    }
+    out.push(",\"expect\":[\"${goal.path}\",${std.json.encode(goal.text)}]}")
+    move out
+}
