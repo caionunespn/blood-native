@@ -1,9 +1,9 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/logo-dark.svg#still">
-    <source media="(prefers-reduced-motion: reduce)" srcset="assets/logo.svg#still">
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo.svg" width="460" alt="Blood Native">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/logo-drip-dark.svg#still">
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/logo-drip.svg#still">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-drip-dark.svg">
+    <img src="assets/logo-drip.svg" width="460" alt="Blood Native">
   </picture>
 </h1>
 
