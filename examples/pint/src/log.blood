@@ -17,6 +17,7 @@ pub fn logging(s: State, mut v: native.View<Msg>, look: Look) {
                 v.text("wait", "You can give again in ${wait_days(s.plasma, s.double)} days", native.Style { font_size: 14.0, line_height: 19.0, color: look.soft, tabular: true })
             }
             v.switch("on", s.double && !s.plasma, look.blood) { on => .Double(on) }
+            v.accessibility_label("Double red cells")
         }
         let ready = s.place.trim().len() > 0
         v.button("save", "Save", .Save, native.Style { padding_y: 16.0, radius: 14.0, background: look.blood, color: native.WHITE, font_size: 17.0, weight: .Semibold, opacity: if ready { 1.0 } else { 0.4 }, press_scale: 0.97 })

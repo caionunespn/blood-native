@@ -222,10 +222,14 @@ pub fn drag_tray(mut s: Tray, drag: native.Drag) {
 
 ```blood
 v.field("name", s.name, native.Field { placeholder: "Your name", capitalize: .Words, return_key: .Done, autofocus: true, tint: BLOOD }, native.Style { height: 52.0, padding_x: 14.0, radius: 12.0, background: CARD }) { move t => .Name(move t) }
+v.accessibility_label("Your name")
 v.on_submit(.Save)
 
 v.switch("news", s.news, BLOOD) { on => .News(on) }
+v.accessibility_label("News by email")
 ```
+
+Place `v.accessibility_label` immediately after a field or switch to give it a name for screen readers.
 
 A field shows what is in the state. To limit or change what people type, change it in `on`. The placeholder is a lighter shade of the text color, unless you set `placeholder_color`. `v.on_submit` belongs to the field right above it, and `v.focused("name")` says if the field has the keyboard.
 
