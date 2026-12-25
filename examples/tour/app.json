@@ -20,7 +20,13 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
-      "blood-native"
+      "blood-native",
+      ["expo-camera", {
+        "cameraPermission": "Show a live camera preview in the Blood Native demo.",
+        "microphonePermission": false,
+        "recordAudioAndroid": false,
+        "barcodeScannerEnabled": false
+      }]
     ],
     "icon": "./assets/icon.png"
   }

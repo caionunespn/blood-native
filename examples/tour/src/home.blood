@@ -1,6 +1,6 @@
 namespace app
 
-const ORDER: [u64; 14] = [12, 11, 10, 0, 13, 2, 8, 4, 5, 1, 9, 3, 6, 7]
+const ORDER: [u64; 15] = [12, 11, 10, 0, 13, 2, 8, 4, 5, 1, 9, 3, 6, 7, 14]
 
 pub fn home(mut v: native.View<Msg>, look: Look) {
     let top = v.env.top + 12.0
@@ -84,6 +84,6 @@ pub fn cover(s: State, mut v: native.View<Msg>, look: Look) {
             v.text("title", "BLOOD NATIVE", native.Style { font: look.anton, font_size: size, line_height: size * 1.3, color: ink })
             v.text("note", "Native apps written in Blood", native.Style { color: ink, font_size: 17.0 })
         }
-        v.button("start", "Explore demos", .Enter, native.Style { margin_x: 24.0, background: red, ..look.button() })
+        action(mut v, look, "start", "Explore demos", .Enter, native.Style { margin_x: 24.0, background: red, ..look.button() })
     }
 }

@@ -227,18 +227,18 @@ test "controls update a badge, share only on request and reset" {
         t.tap("nav/home/cover/start")
         t.tap("nav/home/page/13")
         let path = "nav/page/page"
-        t.type_text("$path/name", "Ada")
-        t.type_text("$path/role", "Engineer")
+        t.type_text("$path/form/identity/name", "Ada")
+        t.tap("$path/form/group/types/AB-")
         assert t.text("$path/badge/person") == "Ada"
-        assert t.text("$path/badge/job") == "Engineer"
-        t.flip("$path/show/on", false)
-        assert !t.has("$path/badge/job")
-        t.tap("$path/share")
+        assert t.text("$path/badge/type") == "AB-"
+        t.flip("$path/form/show/on", false)
+        assert !t.has("$path/badge/type")
+        t.tap("$path/actions/share")
         assert t.called("share", "text").contains("Ada")
-        assert !t.called("share", "text").contains("Engineer")
-        t.tap("$path/reset")
+        assert !t.called("share", "text").contains("AB-")
+        t.tap("$path/actions/reset")
         assert t.text("$path/badge/person") == "Your name"
-        assert t.has("$path/badge/job")
+        assert t.text("$path/badge/type") == "Blood type pending"
     }
 }
 
@@ -252,4 +252,56 @@ test "the numbered menu groups motion, native controls and more demos" {
     assert t.text("$path/13/index") == "05."
     assert t.text("$path/group9/title") == "More demos"
     assert t.text("$path/7/index") == "14."
+}
+
+test "SwiftUI actions open demos and the picker sets the shared blood type" {
+    let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Ios }, draw, on)
+    t.reply("fonts", 200, "true")
+    let start = "nav/home/cover/start/button"
+    assert t.prop("$start/title", "text") == "Explore demos"
+    assert t.prop(start, "modifiers").contains("extraLarge")
+    t.view_event(start, "onButtonPress", "{}")
+    t.tap("nav/home/page/13")
+    let path = "nav/page/page"
+    assert t.prop("$path/actions/share/button", "modifiers").contains("disabled")
+    t.type_text("$path/form/identity/name", "Ada")
+    assert t.prop("$path/form/group/types/picker/content/empty", "text") == "Choose"
+    t.view_event("$path/form/group/types/picker", "onSelectionChange", "{\"selection\":\"O+\"}")
+    assert t.text("$path/badge/type") == "O+"
+    t.view_event("$path/actions/share/button", "onButtonPress", "{}")
+    assert t.called("share", "text").contains("Ada · O+")
+    t.view_event("$path/actions/reset/button", "onButtonPress", "{}")
+    assert t.text("$path/badge/type") == "Blood type pending"
+}
+
+test "camera requires consent, flips and releases on back" {
+    for platform in [native.Platform.Ios, .Android] {
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
+        t.reply("fonts", 200, "")
+        t.tap("nav/home/cover/start")
+        t.tap("nav/home/page/14")
+        let path = "nav/page/page"
+        assert !t.has("$path/preview")
+        t.reply("ExpoCamera", 200, "{\"granted\":false}")
+        assert t.has("$path/retry")
+        assert !t.has("$path/preview")
+        t.tap("$path/retry")
+        t.reply("ExpoCamera", 200, "{\"granted\":true,\"status\":\"granted\"}")
+        assert t.prop("$path/preview", "facing") == "back"
+        t.tap("$path/flip")
+        assert t.prop("$path/preview", "facing") == "front"
+        t.leave()
+        assert !t.has("$path/preview")
+        t.come_back()
+        t.reply("ExpoCamera", 200, "{\"granted\":true}")
+        assert t.prop("$path/preview", "facing") == "back"
+        t.back()
+        assert !t.has("$path/preview")
+        t.tap("nav/home/page/14")
+        assert !t.has("$path/preview")
+        t.reply("ExpoCamera", 200, "{\"granted\":true}")
+        t.view_event("$path/preview", "onMountError", "{}")
+        assert !t.has("$path/preview")
+        assert t.has("$path/retry")
+    }
 }

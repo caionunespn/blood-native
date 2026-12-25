@@ -16,10 +16,17 @@ const start = source.indexOf('const width = 896')
 const end = source.indexOf('export function Finale()')
 if (start < 0 || end <= start) throw Error('Missing Blood exhibit')
 const renderer = stripTypeScriptTypes(source.slice(start, end))
+const input = 'const u = (e.clientX-box.left)*width/box.width\n    const v = (e.clientY-box.top)*height/box.height'
+if (!renderer.includes(input)) throw Error('Unexpected Liquid touch mapping')
+const mobile = renderer.replace(input, `const portrait = box.height >= box.width
+    const xRatio = (e.clientX-box.left)/box.width
+    const yRatio = (e.clientY-box.top)/box.height
+    const u = width * (portrait ? yRatio : xRatio)
+    const v = height * (portrait ? 1 - xRatio : yRatio)`)
 const html = read('surface.html').toString()
   .replace('__VOICE__', voice.toString('base64'))
   .replace('__BUFFER__', () => stripTypeScriptTypes(read('drop.ts.txt').toString()))
   .replace('__WASM__', wasm.toString('base64'))
-  .replace('__RENDERER__', () => renderer)
+  .replace('__RENDERER__', () => mobile)
 mkdirSync(join(__dirname, '.build'), {recursive: true})
 writeFileSync(join(__dirname, '.build/module.js'), 'module.exports = ' + JSON.stringify(html))

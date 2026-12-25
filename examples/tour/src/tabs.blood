@@ -27,7 +27,7 @@ priv fn count(s: State, mut v: native.View<Msg>, look: Look) {
         }
         v.col("choices", native.Style { gap: 18.0 }) { v =>
             option(mut v, "stay", "Stay on this tab", s.stay, look) { on => .Stay(on) }
-            v.button("add", "Add one", .Count, look.button())
+            action(mut v, look, "add", "Add one", .Count, look.button())
         }
     }
 }

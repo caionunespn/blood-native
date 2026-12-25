@@ -25,6 +25,6 @@ pub fn style(s: State, mut v: native.View<Msg>, look: Look) {
             v.space("shape", native.Style { width, height, radius, radius_top_left: tip, rotate: turn, background: look.blood, gradient_to: look.deep, gradient_angle: 180.0 - turn, shadow_y: shadow * 0.6, shadow_blur: shadow * 1.6, shadow_color: look.blood.fade(0.55) })
         }
         v.text("code", "radius: ${radius.to_i64()}\nradius_top_left: ${tip.to_i64()}\nrotate: ${turn.to_i64()}", native.Style { font: .Mono, font_size: 17.0, line_height: 25.0, color: look.soft, margin_bottom: 18.0 })
-        v.button("next", "Next", .Look, look.button())
+        action(mut v, look, "next", "Next", .Look, look.button())
     }
 }

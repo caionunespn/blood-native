@@ -18,6 +18,6 @@ pub fn video(s: State, mut v: native.View<Msg>, look: Look) {
                 v.on_event("onMissing") { move _ => .VideoMissing }
             }
         }
-        if s.video_ready { v.button("play", if s.playing { "Pause" } else { "Play" }, .Play, look.button()) }
+        if s.video_ready { action(mut v, look, "play", if s.playing { "Pause" } else { "Play" }, .Play, look.button()) }
     }
 }

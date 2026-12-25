@@ -1,13 +1,7 @@
 namespace app
 
-pub fn liquid(s: State, mut v: native.View<Msg>, look: Look) {
-    v.col("page", native.Style { flex: 1.0, background: native.rgb(0x09090A), padding_bottom: v.env.bottom + 12.0 }) { v =>
-        if v.env.height > v.env.width {
-            v.col("title", native.Style { padding_x: 22.0, padding_top: 18.0 }) { v =>
-                v.text("brand", "BLOOD NATIVE", native.Style { font: .Mono, font_size: 13.0, weight: .Bold, letter_spacing: 1.6, color: native.rgb(0xFF344F) })
-                v.text("name", "LIQUID", native.Style { font: look.anton, font_size: 68.0, line_height: 88.0, color: native.WHITE })
-            }
-        }
+pub fn liquid(s: State, mut v: native.View<Msg>) {
+    v.col("page", native.Style { flex: 1.0, background: native.rgb(0x09090A) }) { v =>
         if s.surface.is_empty() {
             v.call("liquid", "liquid", "load", "[]") { move r => .Liquid(if r.ok { r.body.clone() } else { "missing" }) }
         } else if s.surface == "missing" {
@@ -18,9 +12,6 @@ pub fn liquid(s: State, mut v: native.View<Msg>, look: Look) {
                 v.on_event("onMissing") { move _ => .Liquid("missing") }
                 v.on_event("onLoadingError") { move _ => .Liquid("missing") }
             }
-        }
-        if v.env.height > v.env.width {
-            v.text("credit", "Blood demo by Anomaly  /  blood-lang.org", native.Style { text_align: .Center, font: .Mono, font_size: 12.0, color: native.rgb(0xAAA6A1), padding_y: 12.0 })
         }
     }
 }

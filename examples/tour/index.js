@@ -4,7 +4,10 @@ import 'blood-native/entry'
 
 StatusBar.setBarStyle('light-content')
 
-services.add('fonts', { load: () => require('expo-font').loadAsync({ Anton: require('./assets/Anton.ttf') }) })
+services.add('fonts', { async load() {
+  await require('expo-font').loadAsync({ Anton: require('./assets/Anton.ttf') })
+  return ['HostView', 'Button', 'PickerView', 'SlotView', 'TextView'].every(view => !!globalThis.expo?.getViewConfig?.('ExpoUI', view))
+} })
 services.add('heart', {
   addListener(_, run) {
     let beats = 0
