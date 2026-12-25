@@ -18,6 +18,7 @@ test('a tab gets its picture as one object and its open page', async () => {
   assert.deepEqual(Object.keys(count.props.imageIconResource).sort(), ['height', 'scale', 'uri', 'width'])
   assert.equal(count.props.title, 'Count')
   assert.equal(rows.children.length, 0)
+  assert.equal(bar().props.colorScheme, 'inherit')
   assert.deepEqual(asked(), { selectedScreenKey: 'count', baseProvenance: 0 })
 })
 

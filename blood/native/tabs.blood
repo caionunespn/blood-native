@@ -1,8 +1,12 @@
 namespace native
 
+@derive(Copy, Eq)
+pub enum ColorScheme { Auto, Light, Dark }
+
 pub struct Tabs {
     pub tint: Color = Color { argb: 0 }
     pub bar: Color = Color { argb: 0 }
+    pub scheme: ColorScheme = .Auto
 }
 
 pub struct Tab {
@@ -37,6 +41,11 @@ pub fn View.tabs<Msg>(mut v: View<Msg>, key: str, t: Tabs, body: |mut View<Msg>|
         v.set_color(i, K_NATIVE_CONTAINER_BACKGROUND_COLOR, CLEAR)
         if t.tint.argb != 0 { v.set_color(i, K_TAB_BAR_TINT_COLOR, t.tint) }
     }
+    v.set_name(i, K_COLOR_SCHEME, match t.scheme {
+        .Auto => S_INHERIT
+        .Light => S_LIGHT
+        .Dark => S_DARK
+    })
     let at = v.tab_bar(v.tree.nodes[i.to_u64()].id)
     v.tab_bars[at].turn = v.turn
     if !v.skips() { body(mut v) }
