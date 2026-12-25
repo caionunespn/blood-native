@@ -535,8 +535,10 @@ priv fn Runtime.scrolled<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: 
     let id = r.view.tree.nodes[at.to_u64()].id
     for i in 0..r.view.scrolls.len() {
         if r.view.scrolls[i].id == id {
+            let previous = r.view.scrolls[i].y
             r.view.scrolls[i].x = e.n[0]
             r.view.scrolls[i].y = e.n[1] + r.view.scrolls[i].late(e.n[4], e.n[5] - e.n[2])
+            if r.view.scrolls[i].observed == r.view.turn && previous != r.view.scrolls[i].y { r.dirty = true }
             if e.n[3] > 0.0 {
                 r.view.scrolls[i].width = e.n[2]
                 r.view.scrolls[i].height = e.n[3]

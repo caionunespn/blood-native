@@ -2,6 +2,7 @@ namespace app
 
 @derive(Eq, std.Json)
 pub struct State {
+    phase: u64 = 0
     ready: bool = false
     open: i64 = -1
     motion: u64 = 3
@@ -33,6 +34,7 @@ pub enum Msg {
     Open(i64)
     Close
     Motion(u64)
+    Morph
     Jump
     Far
     Look
@@ -61,13 +63,14 @@ pub enum Msg {
     Loosen(f32)
 }
 
-pub const PAGES: [str; 11] = ["SPRINGS", "LISTS", "SHEETS", "STYLE", "SCREENS", "HAPTICS", "EVENTS", "VIDEO", "TABS", "FEED", "CARDS"]
+pub const PAGES: [str; 12] = ["SPRINGS", "LISTS", "SHEETS", "STYLE", "SCREENS", "HAPTICS", "EVENTS", "VIDEO", "TABS", "FEED", "CARDS", "PULSE"]
 const TABS: i64 = 8
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
     match move msg {
         .Ready => { s.ready = true }
         .Open(page) => {
+            s.phase = 0
             s.open = page
             s.depth = 1
             s.playing = false
@@ -78,6 +81,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .Motion(i) => {
             s.motion = i
             s.up = !s.up
+        }
+        .Morph => {
+            s.phase = (s.phase + 1) % FORMS.len()
+            cmds.haptic(.Select)
         }
         .Jump => {
             s.up = !s.up
@@ -165,6 +172,7 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 7 => video(s, mut v, look)
                 8 => tabs(s, mut v, look)
                 9 => feed(s, mut v, look)
+                11 => pulse(s, mut v, look)
                 _ => cards(s, mut v, look)
             }
         }

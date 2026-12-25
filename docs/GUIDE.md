@@ -272,6 +272,8 @@ A shape takes the `fill` and `stroke` it does not set from its group, and is not
 
 ## Scrolling and lists
 
+For a scroll-driven effect, read `v.scroll_y("track")` before drawing a vertical scroll view named `track` in the same scope. The value starts at zero and can go negative during overscroll. Reading it opts this draw into updates as the offset changes. Skip the read on screens that only need ordinary scrolling. [Pulse](../examples/tour/src/pulse.blood) maps each 180 points of travel to a new shape.
+
 `v.scroll` draws everything in it. `v.list` draws only the rows on screen and a few around them, so it can be as long as you like. Its rows all have the same height.
 
 ```blood

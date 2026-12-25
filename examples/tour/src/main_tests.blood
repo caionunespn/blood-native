@@ -146,3 +146,32 @@ test "the slider stops at its ends" {
     t.drag(knob, 900.0, 0.0, 160.0)
     assert t.app.state.deck.loose == 1.0
 }
+
+test "pulse cycles through five poses and starts fresh on return" {
+    let t = opened()
+    t.tap("nav/home/page/11")
+    for i in 1..6 {
+        t.tap("nav/page/page/morph")
+        t.settle()
+        assert t.app.state.phase == i % 5
+    }
+    t.tap("nav/page/page/morph")
+    t.back()
+    t.tap("nav/home/page/11")
+    assert t.app.state.phase == 0
+}
+
+test "scrolling pulse scrubs the forms in either direction and taps shift the sequence" {
+    let t = opened()
+    t.tap("nav/home/page/11")
+    let path = "nav/page/page/stage/track"
+    assert t.text("nav/page/page/form") == "DROP"
+    t.scroll_to(path, 360.0)
+    assert t.text("nav/page/page/form") == "WAVE"
+    t.scroll_to(path, 180.0)
+    assert t.text("nav/page/page/form") == "IRIS"
+    t.tap("nav/page/page/stage/track/touch")
+    assert t.text("nav/page/page/form") == "WAVE"
+    t.scroll_to(path, 0.0)
+    assert t.text("nav/page/page/form") == "IRIS"
+}
