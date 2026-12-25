@@ -26,6 +26,8 @@ Blood Native draws your program straight onto React Native's Fabric renderer, so
 
 > Blood Native is an independent project and is not affiliated with Anomaly, Expo, Coralogix or Meta.
 
+**[Watch Blood Native on a real iPhone 🩸](https://github.com/erkamyaman/blood-native/discussions/136)** (1 min 55 sec). I ran [Tour](examples/tour) in Expo Go, tried the native controls, dragged the liquid around and opened the camera to show the repo.
+
 <table>
 <tr>
 <td width="33%" valign="top">
