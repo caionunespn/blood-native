@@ -7,6 +7,7 @@ const { DomFabric } = await import('../web/dom.ts')
 
 class FakeElement {
   children: FakeElement[] = []
+  className = ''
   firstElementChild = null
   style: Record<string, string> = {}
   attrs: Record<string, string> = {}
@@ -20,6 +21,9 @@ class FakeElement {
     this.children = [child]
   }
   addEventListener() {}
+  querySelectorAll(selector: string) {
+    return this.children.filter((element) => element.className === selector.slice(1))
+  }
 }
 
 const shown = (t: TestContext, name: string, pictures: string[], resizeMode?: string) => {
@@ -47,4 +51,33 @@ test('a picture without a sharper file is shown as it is', (t) => {
 
 test('a centered picture is drawn from the file that has its size', (t) => {
   assert.deepEqual(shown(t, 'map.png', ['map.png', 'map@2x.png'], 'center'), { src: 'assets/map.png' })
+})
+
+test('a live picture updates its files and keeps the same mounted view', (t) => {
+  const page = { document: { createElement: () => new FakeElement() }, addEventListener: () => {}, matchMedia: () => ({}) }
+  const before = Object.fromEntries(Object.keys(page).map((key) => [key, (globalThis as any)[key]]))
+  Object.assign(globalThis, page)
+  t.after(() => Object.assign(globalThis, before))
+  const root = new FakeElement()
+  const files = ['my dog.png']
+  const dom = new DomFabric(root as any, { top: 0, bottom: 0 }, { files, version: 1 })
+  const source = new Browser(root as any, 0, 0, files).asset('my dog.png')
+  const picture = dom.createNode(1, 'Image', 1, { source }, {})
+  dom.completeRoot(1, [picture])
+  const element = root.children[0]
+  assert.equal(element.attrs.src, 'assets/my%20dog.png?1')
+  dom.refreshPictures(['my dog.png', 'my dog@2x.png'], 2)
+  assert.equal(root.children[0], element)
+  assert.deepEqual(element.attrs, { src: 'assets/my%20dog.png?2', srcset: 'assets/my%20dog.png?2 1x, assets/my%20dog%402x.png?2 2x' })
+  dom.refreshPictures(['my dog.png'], 3)
+  assert.deepEqual(element.attrs, { src: 'assets/my%20dog.png?3' })
+  const icon = dom.cloneNodeWithNewProps(picture, { tintColor: 0xffc4122f })
+  dom.completeRoot(1, [icon])
+  assert.equal(element.style.maskImage, 'image-set(url("assets/my%20dog.png?3") 1x)')
+  dom.refreshPictures(['my dog.png'], 4)
+  assert.equal(element.style.maskImage, 'image-set(url("assets/my%20dog.png?4") 1x)')
+  const remote = dom.cloneNodeWithNewProps(icon, { tintColor: null, source: [{ uri: 'https://example.com/photo.png' }] })
+  dom.completeRoot(1, [remote])
+  dom.refreshPictures(['my dog.png'], 5)
+  assert.deepEqual(element.attrs, { src: 'https://example.com/photo.png' })
 })

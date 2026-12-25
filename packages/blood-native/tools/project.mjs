@@ -39,7 +39,14 @@ function pictures(project) {
   if (!existsSync(root)) return []
   const configs = CONFIGS.map((name) => join(project.root, name)).filter((path) => existsSync(path))
   const icons = configs.map((path) => readFileSync(path, 'utf8')).join('\n')
-  return readdirSync(root, { recursive: true })
+  let names
+  try {
+    names = readdirSync(root, { recursive: true })
+  } catch (error) {
+    if (['ENOENT', 'ENOTDIR'].includes(error.code)) return []
+    throw error
+  }
+  return names
     .map((name) => name.split('\\').join('/'))
     .filter((name) => PICTURES.test(name) && !icons.includes(`assets/${name}`))
     .sort()

@@ -48,6 +48,7 @@ export async function serveWeb(project, port, say) {
   const listeners = new Set()
   let problem = null
   let building = null
+  let pictureVersion = Date.now()
 
   const build = async () => {
     const from = Date.now()
@@ -69,7 +70,7 @@ export async function serveWeb(project, port, say) {
       response.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' })
       response.end(body)
     }
-    if (path === '/') return send('text/html; charset=utf-8', page(project, 'data-live'))
+    if (path === '/') return send('text/html; charset=utf-8', page(project, `data-live data-picture-version="${pictureVersion}"`))
     if (path === '/runtime.js') return send('text/javascript', runtime())
     if (path === '/index.js') return send('text/javascript', ownModules(project) ?? '')
     if (path === '/app.wasm') {
@@ -86,6 +87,7 @@ export async function serveWeb(project, port, say) {
     if (path === '/events') {
       response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
       response.write(': open\n\n')
+      response.write(pictureEvent(project, pictureVersion))
       listeners.add(response)
       request.on('close', () => listeners.delete(response))
       return
@@ -96,12 +98,67 @@ export async function serveWeb(project, port, say) {
   building = build()
 
   let timer
-  watch(project.app, { recursive: true }, (_, name) => {
+  const sourceWatcher = watch(project.app, { recursive: true }, (_, name) => {
     if (!name?.endsWith('.blood')) return
     clearTimeout(timer)
     timer = setTimeout(() => (building = building.then(build)), 40)
   })
+  const stopPictures = watchPictures(project, () => {
+    pictureVersion = Math.max(pictureVersion + 1, Date.now())
+    const event = pictureEvent(project, pictureVersion)
+    for (const listener of listeners) listener.write(event)
+  })
+  server.once('close', () => {
+    sourceWatcher.close()
+    clearTimeout(timer)
+    stopPictures()
+  })
   return server
+}
+
+function pictureEvent(project, version) {
+  return `event: pictures\ndata: ${JSON.stringify({ files: webAssetFiles(project), version })}\n\n`
+}
+
+function watchPictures(project, changed) {
+  const assets = join(project.root, 'assets')
+  let watcher
+  let timer
+  let closed = false
+  const later = () => {
+    if (closed) return
+    clearTimeout(timer)
+    timer = setTimeout(changed, 40)
+  }
+  const follow = () => {
+    watcher?.close()
+    watcher = undefined
+    if (!existsSync(assets)) return
+    try {
+      const next = watch(assets, { recursive: true }, later)
+      watcher = next
+      next.on('error', (error) => {
+        if (closed || watcher !== next) return
+        if (!['ENOENT', 'ENOTDIR'].includes(error.code)) throw error
+        follow()
+        later()
+      })
+    } catch (error) {
+      if (!['ENOENT', 'ENOTDIR'].includes(error.code)) throw error
+    }
+  }
+  const root = watch(project.root, (_, name) => {
+    if (name && name !== 'assets') return
+    follow()
+    later()
+  })
+  follow()
+  return () => {
+    closed = true
+    root.close()
+    watcher?.close()
+    clearTimeout(timer)
+  }
 }
 
 function listen(server, port) {

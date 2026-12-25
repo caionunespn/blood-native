@@ -2,8 +2,7 @@ import type { Answer, Device, FoundView, Insets, Measured, Stop, Subscription } 
 import { Modules, text, type Method, type Module } from '../src/modules'
 import type { Writer } from '../src/wire'
 import { BOX } from './dom'
-
-const SCALES = [2, 3, 4]
+import { pictureSources } from './pictures'
 
 let question = 0
 
@@ -170,10 +169,7 @@ export class Browser implements Device {
   }
 
   asset(name: string): unknown {
-    const end = name.lastIndexOf('.')
-    const sharper = SCALES.map((scale) => ({ scale, file: `${name.slice(0, end)}@${scale}x${name.slice(end)}` }))
-    const found = sharper.filter(({ file }) => this.pictures.includes(file))
-    return [{ scale: 1, file: name }, ...found].map(({ scale, file }) => ({ uri: `assets/${file}`, scale }))
+    return pictureSources(name, this.pictures)
   }
 
   view(name: string): FoundView {

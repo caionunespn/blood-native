@@ -6,6 +6,7 @@ const { DomFabric } = await import('../web/dom.ts')
 
 class FakeElement {
   children: FakeElement[] = []
+  className = ''
   parent: FakeElement | null = null
   textContent = ''
   inert = false
@@ -24,6 +25,9 @@ class FakeElement {
   replaceChildren(...children: FakeElement[]) { this.children = children }
   remove() {}
   addEventListener() {}
+  querySelectorAll(selector: string) {
+    return this.children.filter((element) => element.className === selector.slice(1))
+  }
 }
 
 test('the bar in the browser shows the tab of the state and only asks for another', (t) => {
@@ -65,4 +69,28 @@ test('the bar in the browser shows the tab of the state and only asks for anothe
   assert.equal((bar.style as any).colorScheme, 'light')
   dom.completeRoot(1, [dom.cloneNodeWithNewChildrenAndProps(host, [home, me], { navStateRequest: { selectedScreenKey: 'me', baseProvenance: 2 }, colorScheme: 'inherit' })])
   assert.equal((bar.style as any).colorScheme, '')
+})
+
+test('the open tab and its button stay when a picture file changes', (t) => {
+  const before = { document: globalThis.document, addEventListener: globalThis.addEventListener }
+  t.after(() => { Object.assign(globalThis, before) })
+  Object.assign(globalThis, { document: { createElement: () => new FakeElement() }, addEventListener: () => {} })
+  const root = new FakeElement()
+  const dom = new DomFabric(root as unknown as HTMLElement, { top: 0, bottom: 0 }, { files: ['home.png'], version: 1 })
+  const home = dom.createNode(4, 'RNSTabsScreenIOS', 1, { screenKey: 'home', title: 'HOME', source: [{ uri: 'assets/home.png', scale: 1 }] }, {})
+  const me = dom.createNode(6, 'RNSTabsScreenIOS', 1, { screenKey: 'me', title: 'ME', source: [{ uri: 'https://example.com/me.png' }] }, {})
+  const host = dom.createNode(2, 'RNSTabsHostIOS', 1, {}, {})
+  dom.completeRoot(1, [dom.cloneNodeWithNewChildrenAndProps(host, [home, me], { navStateRequest: { selectedScreenKey: 'me' } })])
+  const [pages, bar] = root.children[0].children
+  const [homeButton, meButton] = bar.children
+  const icon = homeButton.firstElementChild
+  assert.equal((icon.style as any).maskImage, 'image-set(url("assets/home.png?1") 1x)')
+  dom.refreshPictures(['home.png', 'home@2x.png'], 2)
+  assert.equal(homeButton.firstElementChild, icon)
+  assert.equal(bar.children[0], homeButton)
+  assert.equal(bar.children[1], meButton)
+  assert.equal((icon.style as any).maskImage, 'image-set(url("assets/home.png?2") 1x, url("assets/home%402x.png?2") 2x)')
+  assert.equal((meButton.firstElementChild.style as any).maskImage, 'image-set(url("https://example.com/me.png") 1x)')
+  assert.equal(meButton.attrs.get('aria-current'), 'page')
+  assert.deepEqual(pages.children.map(page => page.inert), [true, false])
 })

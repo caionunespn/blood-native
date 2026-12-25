@@ -14,7 +14,9 @@ const version = document.documentElement.dataset.version
 const pictures: string[] = JSON.parse(document.getElementById('pictures')!.textContent!)
 const shape = { top: read('--inset-top'), bottom: read('--inset-bottom') }
 
-;(globalThis as any).nativeFabricUIManager = new DomFabric(root, shape)
+const pictureVersion = document.documentElement.dataset.pictureVersion
+const fabric = new DomFabric(root, shape, pictureVersion === undefined ? undefined : { files: pictures, version: Number(pictureVersion) })
+;(globalThis as any).nativeFabricUIManager = fabric
 
 let host: Host | null = null
 let engine: CompiledEngine | null = null
@@ -102,4 +104,9 @@ if (document.documentElement.dataset.live !== undefined) {
   if (new URLSearchParams(location.search).has('inspect')) inspect(history, profile, () => generation)
   const events = new EventSource('events')
   events.onmessage = () => void start()
+  events.addEventListener('pictures', (event) => {
+    const { files, version } = JSON.parse(event.data)
+    pictures.splice(0, pictures.length, ...files)
+    fabric.refreshPictures(files, version)
+  })
 }
