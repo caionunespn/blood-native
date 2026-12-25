@@ -242,6 +242,7 @@ A field shows what is in the state. To limit or change what people type, change 
 - `autocorrect: false` turns the phone's corrections off, for a user name or a code.
 - `tint` is the color of the cursor and of selected text.
 - `keep_focus` leaves the keyboard open after the return key, to add one thing after another.
+- `clear_button` shows a cross at the end while someone types. Pressing it empties the field and sends the empty text. Only iOS has it, and only for a field with one line.
 
 ```blood
 v.field("password", s.name, native.Field { placeholder: "Password", secure: true, capitalize: .None, autocorrect: false }, native.Style { height: 52.0 }) { move t => .Name(move t) }
