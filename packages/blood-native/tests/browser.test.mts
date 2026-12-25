@@ -122,11 +122,12 @@ test('forgetting a saved name in the browser leaves adjacent keys alone', async 
   const read = () => new Promise((done) => browser.call('storage', 'load', args, (...reply) => done(reply)))
   const afterSave = read()
   browser.call('storage', 'set', JSON.stringify(['my"list', '']), (_ok, _status, why) => assert.fail(why))
+  browser.call('storage', 'set', JSON.stringify(['keep', 'still saved']), (_ok, _status, why) => assert.fail(why))
   assert.deepEqual(await afterSave, [true, 200, ''])
   const afterForget = read()
   browser.call('storage', 'remove', args, (_ok, _status, why) => assert.fail(why))
   assert.deepEqual(await afterForget, [false, 404, ''])
-  assert.deepEqual([...values], [['my"list', 'other app']])
+  assert.deepEqual([...values], [['my"list', 'other app'], ['blood-native:keep', 'still saved']])
   storage.getItem = () => { throw new Error('Storage unavailable') }
   assert.deepEqual(await read(), [false, 0, 'Storage unavailable'])
 })

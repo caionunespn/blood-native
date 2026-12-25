@@ -684,7 +684,7 @@ if s.busy { v.load("people") { move r => .Found(r.ok, r.body.clone()) } }
 cmds.save("people", std.json.encode(s.people))
 ```
 
-`v.load` reads a name once while that load stays in `draw`. It reads after the saves or removals from that step. `cmds.forget("people")` removes the text; loading a missing name answers with `ok` = `false` and status 404. An empty saved text is still a successful load.
+`v.load` reads a name once while that load stays in `draw`. It reads after the saves or removals from that step. `cmds.forget("people")` removes the text; loading a missing name answers with `ok` = `false` and status 404. An empty saved text is still a successful load. Loads of the same name in one view scope are distinguished by their order in draw; keep that order stable or give them distinct keyed view scopes. A failed disk write leaves the in-memory change pending; repeating a forget can retry it.
 
 Saves are written to a second file before replacing the saved file. An interrupted replacement can be recovered on startup; malformed saved files are kept under a separate name. If reading the file fails, the host does not replace it with an empty save.
 

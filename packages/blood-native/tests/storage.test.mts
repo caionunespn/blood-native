@@ -168,6 +168,9 @@ test('forgetting a saved name removes it immediately and after reopening', async
   const change = (method: string, args: string[]) =>
     services.call('storage', method, JSON.stringify(args), (_ok: boolean, _status: number, why: string) => assert.fail(why))
   assert.deepEqual(await read('my"list'), [true, 200, 'saved before'])
+  const rawRead = (name: string) => new Promise((done) =>
+    services.call('storage', 'get', JSON.stringify([name]), (...reply: unknown[]) => done(reply)))
+  for (const name of ['constructor', '__proto__']) assert.deepEqual(await rawRead(name), [false, 404, ''])
   for (const name of ['my"list', 'constructor', '__proto__']) {
     const afterSave = read(name)
     change('set', [name, ''])
@@ -187,4 +190,32 @@ test('forgetting a saved name removes it immediately and after reopening', async
   const reopened = await fresh()
   assert.equal(reopened.get('my"list'), undefined)
   assert.equal(reopened.get('keep'), 'updated')
+})
+
+test('retrying a removal persists it after the first write fails', async (t) => {
+  setup(t, { [main]: '{"remove":"old","keep":"yes"}' })
+  const store = await fresh()
+  fileFaults.write = () => true
+  store.remove('remove')
+  await wait(150)
+  assert.deepEqual(saved(), { remove: 'old', keep: 'yes' })
+  assert.equal(store.get('remove'), undefined)
+  fileFaults.write = null
+  store.remove('remove')
+  await wait(150)
+  const reopened = await fresh()
+  assert.equal(reopened.get('remove'), undefined)
+  assert.equal(reopened.get('keep'), 'yes')
+})
+
+
+test('forgetting an absent name in a clean store writes nothing', async (t) => {
+  setup(t, { [main]: '{"keep":"yes"}' })
+  const store = await fresh()
+  let writes = 0
+  fileFaults.write = () => { writes++; return false }
+  store.remove('missing')
+  await wait(150)
+  assert.equal(writes, 0)
+  assert.deepEqual(saved(), { keep: 'yes' })
 })

@@ -48,6 +48,9 @@ priv fn View.ask_module<Msg>(mut v: View<Msg>, id: Id, kind: u32, module: str, m
 pub fn View.load<Msg>(mut v: View<Msg>, name: str, send: |move Reply| -> Msg) {
     let k = quoted(name)
     let id = v.scope().child(STORAGE_SCOPE).child(name)
+    for task in v.tasks {
+        if task.id == id { id = id.child(STORAGE_SCOPE) }
+    }
     v.ask_module(id, TASK_CALL, "storage", "load", "[$k]", send)
 }
 

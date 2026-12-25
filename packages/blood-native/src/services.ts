@@ -8,6 +8,7 @@ const STORE = 'blood-native.json'
 class Store {
   private values: Record<string, string> | null = null
   private pending: ReturnType<typeof setTimeout> | null = null
+  private dirty = false
 
   constructor() {
     AppState.addEventListener('change', () => this.flush())
@@ -66,12 +67,13 @@ class Store {
 
   remove(name: string): void {
     const values = this.open()
-    if (!Object.hasOwn(values, name)) return
+    if (!Object.hasOwn(values, name) && !this.dirty) return
     delete values[name]
     this.schedule()
   }
 
   private schedule(): void {
+    this.dirty = true
     this.pending ??= setTimeout(() => this.flush(), 100)
     if (AppState.currentState === 'background') this.flush()
   }
@@ -82,6 +84,7 @@ class Store {
     this.pending = null
     try {
       this.save()
+      this.dirty = false
     } catch (error) {
       console.warn(`Blood Native could not save: ${(error as Error).message}`)
     }

@@ -66,8 +66,37 @@ test "loading and forgetting a saved name use JSON quoting and deliver replies" 
 
 test "a saved name does not share the on_link task's reply" {
     let t = Test.open<StorageState, StorageMsg>(StorageState { name: "on_link" }, draw_storage, on_storage)
-    t.reply("storage", 200, "saved")
     t.open_link("demo://people")
+    assert t.app.state.link == "demo://people"
+    assert !t.app.state.ready && t.app.state.value.is_empty()
+    t.reply("storage", 200, "saved")
     assert t.app.state.value == "saved"
     assert t.app.state.link == "demo://people"
+    t.open_link("demo://people/2")
+    assert t.app.state.link == "demo://people/2"
+    assert t.app.state.value == "saved"
+}
+
+enum DoubleLoadMsg { First(str), Second(str) }
+struct DoubleLoadState { first: str = "", second: str = "", first_count: u64 = 0, second_count: u64 = 0 }
+
+priv fn draw_double_load(s: DoubleLoadState, mut v: View<DoubleLoadMsg>) {
+    v.load("people") { move r => .First(r.body.clone()) }
+    v.load("people") { move r => .Second(r.body.clone()) }
+}
+
+priv fn on_double_load(mut s: DoubleLoadState, move msg: DoubleLoadMsg, mut cmds: Cmds<DoubleLoadMsg>) {
+    match move msg {
+        .First(value) => { s.first = move value; s.first_count += 1 }
+        .Second(value) => { s.second = move value; s.second_count += 1 }
+    }
+}
+
+test "two loads of the same name in one scope deliver distinct replies" {
+    let t = Test.open<DoubleLoadState, DoubleLoadMsg>(DoubleLoadState {}, draw_double_load, on_double_load)
+    t.reply("storage", 200, "first")
+    t.reply("storage", 200, "second")
+    assert t.app.state.first == "first"
+    assert t.app.state.second == "second"
+    assert t.app.state.first_count == 1 && t.app.state.second_count == 1
 }
