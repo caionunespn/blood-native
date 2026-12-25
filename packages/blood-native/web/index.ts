@@ -1,5 +1,7 @@
 import { CompiledEngine, type CompiledApp } from '../src/engine'
 import { Host } from '../src/host'
+import { checkedLimit } from '../src/profile'
+import { ReloadState } from '../src/reload'
 import { Browser } from './browser'
 import { DomFabric } from './dom'
 
@@ -15,6 +17,22 @@ const shape = { top: read('--inset-top'), bottom: read('--inset-bottom') }
 
 let host: Host | null = null
 let engine: CompiledEngine | null = null
+let limit = 0
+let revision = 0
+const reload = new ReloadState()
+
+function profile(steps = 120): void {
+  limit = checkedLimit(steps)
+  host?.profile(limit)
+}
+
+function history() {
+  return host?.history() ?? []
+}
+
+function stats() {
+  return host && engine ? { ...host.stats, engine: engine.kind, reload: reload.outcome } : undefined
+}
 
 function fail(error: Error): void {
   console.error(error)
@@ -29,26 +47,40 @@ function problem(title: string, message: string): void {
 }
 
 async function start(): Promise<void> {
-  const response = await fetch(`app.wasm?${version ?? Date.now()}`)
-  if (!response.ok) return problem('Your Blood code does not compile', await response.text())
-  const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), { env: {} })
-  let state: string | null = null
+  const request = ++revision
   try {
-    state = engine?.save() ?? null
-  } catch {}
-  host?.stop()
-  document.getElementById('problem')!.hidden = true
-  engine = new CompiledEngine(instance.exports as unknown as CompiledApp, 'wasm')
-  if (state !== null) engine.load(state)
-  host = new Host(1, engine, new Browser(root, shape.top, shape.bottom, pictures), fail)
-  host.start()
+    const response = await fetch(`app.wasm?${version ?? Date.now()}`)
+    if (!response.ok) {
+      const message = await response.text()
+      if (request === revision) problem('Your Blood code does not compile', message)
+      return
+    }
+    const module = await WebAssembly.compile(await response.arrayBuffer())
+    if (request !== revision) return
+    if (engine) reload.capture(engine)
+    host?.stop()
+    host = null
+    engine = null
+    document.getElementById('problem')!.hidden = true
+    engine = reload.open(() => {
+      const instance = new WebAssembly.Instance(module, { env: {} })
+      return new CompiledEngine(instance.exports as unknown as CompiledApp, 'wasm')
+    })
+    host = new Host(1, engine, new Browser(root, shape.top, shape.bottom, pictures), fail)
+    host.profile(limit)
+    host.start()
+  } catch (error) {
+    if (request === revision) fail(error as Error)
+  }
 }
 
 Object.assign(globalThis, {
   bloodNative: {
     get stats() {
-      return host?.stats
+      return stats()
     },
+    profile,
+    history,
     theme(name: string) {
       document.documentElement.dataset.theme = name
       dispatchEvent(new Event('blood-native:theme'))
@@ -56,9 +88,9 @@ Object.assign(globalThis, {
   },
 })
 
-start().catch(fail)
+start()
 
 if (document.documentElement.dataset.live !== undefined) {
   const events = new EventSource('events')
-  events.onmessage = () => void start().catch(fail)
+  events.onmessage = () => void start()
 }
