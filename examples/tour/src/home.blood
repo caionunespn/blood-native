@@ -25,7 +25,7 @@ pub fn home(mut v: native.View<Msg>, look: Look) {
             v.row("$i", native.Style { height: tall, justify: .Between, align: .Center }) { v =>
                 v.on_press(.Open(i.to_i64()))
                 let held = v.pressed()
-                let color = if held || n == 0 { look.blood } else { look.ink }
+                let color = if held { look.blood } else { look.ink }
                 v.text("name", PAGES[i], native.Style { font: look.anton, font_size: tall * 0.76, line_height: tall, color })
                 let number = n + 1
                 v.text("index", if number < 10 { "0$number." } else { "$number." }, label)

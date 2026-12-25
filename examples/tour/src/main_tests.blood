@@ -247,6 +247,7 @@ test "the numbered menu groups motion, native controls and more demos" {
     let path = "nav/home/page"
     assert t.text("$path/group0/title") == "Motion & gestures"
     assert t.text("$path/12/index") == "01."
+    assert t.prop("$path/12/name", "color") == t.prop("$path/11/name", "color")
     assert t.text("$path/group4/title") == "Native controls"
     assert t.text("$path/13/index") == "05."
     assert t.text("$path/group9/title") == "More demos"
