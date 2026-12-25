@@ -412,10 +412,11 @@ export class DomFabric {
   }
 
   private tabs(node: Node, element: HTMLElement): void {
-    const { navStateRequest, tabBarTintColor } = node.props
+    const { navStateRequest, tabBarTintColor, colorScheme } = node.props
     const bar = element.lastElementChild as HTMLElement
     const fill = node.children[0].props.standardAppearance?.tabBarBackgroundColor
     put(bar, '--tint', tabBarTintColor === undefined ? '' : color(tabBarTintColor))
+    put(bar, 'colorScheme', colorScheme === 'light' || colorScheme === 'dark' ? colorScheme : '')
     put(bar, 'background', fill === undefined ? '' : color(fill))
     while (bar.children.length > node.children.length) bar.lastElementChild!.remove()
     node.children.forEach(({ family, props }, at) => {

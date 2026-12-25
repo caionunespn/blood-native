@@ -38,7 +38,7 @@ const groups: Record<string, Record<string, string>> = {
     bbWidth bbHeight minX minY vbWidth vbHeight align meetOrSlice d cx cy r x y rx ry x1 y1 x2 y2
     fill fillOpacity fillRule stroke strokeOpacity strokeWidth strokeLinecap strokeLinejoin strokeMiterlimit propList
     navStateRequest rejectStaleNavStateUpdates tabBarTintColor screenKey isTitleUndefined badgeValue iconType iconResourceName iconImageSource
-    iconImageRenderingMode imageIconResource specialEffects standardAppearance scrollEdgeAppearance nativeContainerBackgroundColor tabBarRespectsIMEInsets maintainVisibleContentPosition fullScreenSwipeEnabled`
+    iconImageRenderingMode imageIconResource specialEffects standardAppearance scrollEdgeAppearance nativeContainerBackgroundColor colorScheme tabBarRespectsIMEInsets maintainVisibleContentPosition fullScreenSwipeEnabled`
     .split(/\s+/).map((name) => [name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase(), name])),
   E: Object.fromEntries(`topTouchStart topTouchMove topTouchEnd topTouchCancel topScroll topScrollBeginDrag topScrollEndDrag topMomentumScrollEnd
     topChange topFocus topBlur topSubmitEditing topEndEditing topKeyPress topSelectionChange topContentSizeChange topLayout topRefresh
@@ -54,7 +54,7 @@ const groups: Record<string, Record<string, string>> = {
     ui-monospace ui-serif ui-rounded monospace serif SystemCondensed sans-serif-condensed box-none box-only push modal formSheet transparentModal fullScreenModal
     fade slide_from_right slide_from_bottom flip simple_push while-editing dark light username password oneTimeCode
     fast Normal pageSheet minimal slide_from_left
-    sfSymbol template`
+    sfSymbol template inherit`
     .split(/\s+/).map((name) => [(/^\d/.test(name) ? 'W' : '') + name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/-/g, '_').toUpperCase(), name === 'search_role' ? 'search' : name])),
   C: Object.fromEntries(`focus blur setTextAndSelection scrollTo scrollToEnd setValue setNativeValue setNativeRefreshing setRefreshing flashScrollIndicators`
     .split(/\s+/).map((name) => [name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase(), name])),

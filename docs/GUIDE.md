@@ -398,7 +398,7 @@ A page is drawn when its tab is opened for the first time. From then on it stays
 
 In a tab, `v.env.top` and `v.env.bottom` are the room for the status bar and the tab bar. On iOS the page reaches under the bar. On Android and in the browser it ends above the bar, so `v.env.bottom` is zero there. Android's bar moves up with the keyboard and takes the page along, so `v.env.keyboard` is zero there too. `v.on_back` in a tab is for Android's back button while no screen is open in that tab, for example to go to the first tab.
 
-`tint` is the color of the open tab, and `bar` the color of the bar. Without them the phone chooses, in light and dark mode. From iOS 26 the bar is glass and ignores `bar`.
+`tint` is the color of the open tab, `bar` the color of the bar, and `scheme` (`.Auto`, `.Light`, or `.Dark`) sets the bar's light or dark appearance. Without them the phone chooses, in light and dark mode. From iOS 26 the bar is glass and ignores `bar`.
 
 Give an app two to five tabs, and call `v.tab` directly in `v.tabs`. Android makes a new bar when a tab comes or goes, and then every page starts at its top.
 
