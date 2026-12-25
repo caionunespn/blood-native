@@ -12,6 +12,8 @@ const HELP = `Write iOS and Android apps in Blood.
   blood-native web              open the app in a browser, reloads when you save
   blood-native export <folder>  write the browser version to a folder
   blood-native replay <trace>   replay a local UI trace (--minimize, --out file or --mcp)
+    --explore <count>           try up to 64 orders and shrink a failing one
+    --seed <n> --prefix <n>     repeat a search and keep initial steps in order
   blood-native module <json>    print a typed Blood module from a contract
   blood-native doctor           check what this computer needs
   blood-native sync             write the Blood workspace, for your editor

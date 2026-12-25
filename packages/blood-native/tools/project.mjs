@@ -83,8 +83,11 @@ export function syncProject(project) {
     `Workspace { members: ["${options.app}", ".blood-native/native", ".blood-native/host"], toolchain: "${options.blood}" }\n`,
   )
   const sources = bloodFiles(app).filter((path) => !path.endsWith('_tests.blood')).map((path) => readFileSync(path, 'utf8'))
-  const source = sources.join('\n')
   const name = /name:\s*"([^"]+)"/.exec(readFileSync(join(app, 'package.blood'), 'utf8'))?.[1] ?? 'app'
+  const source = sources.filter(text => {
+    const namespace = /^[ \t]*namespace\s+([\w.]+)/m.exec(text)?.[1]
+    return !namespace || namespace === name
+  }).join('\n')
   const state = /((?:@[^\n]*\n\s*)*)pub struct State\b/.exec(source)?.[1] ?? ''
   const keeps = /\bJson\b/.test(state) || new RegExp(`impl\\s+std\\.Json\\s+for\\s+(${name}\\.)?State\\b`).test(source)
   const starts = /^[ \t]*(?:@\w+(?:\([^\r\n)]*\))?[ \t]+)*pub\s+fn\s+init\s*\(\s*\)/m.test(source)
