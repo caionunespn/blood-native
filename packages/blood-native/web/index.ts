@@ -59,14 +59,14 @@ async function start(): Promise<void> {
     const module = await WebAssembly.compile(await response.arrayBuffer())
     if (request !== revision) return
     if (engine) reload.capture(engine)
-    host?.stop()
-    host = null
-    engine = null
-    document.getElementById('problem')!.hidden = true
-    engine = reload.open(() => {
+    const replacement = reload.open(() => {
       const instance = new WebAssembly.Instance(module, { env: {} })
       return new CompiledEngine(instance.exports as unknown as CompiledApp, 'wasm')
     })
+    host?.stop()
+    host = null
+    engine = replacement
+    document.getElementById('problem')!.hidden = true
     host = new Host(1, engine, new Browser(root, shape.top, shape.bottom, pictures), fail)
     host.profile(limit)
     host.start()
