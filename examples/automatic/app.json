@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Tap Meter",
+    "slug": "tap-meter",
+    "ios": { "bundleIdentifier": "dev.erkamyaman.bloodnative.automatic" },
+    "android": { "package": "dev.erkamyaman.bloodnative.automatic" },
+    "plugins": ["blood-native"]
+  }
+}

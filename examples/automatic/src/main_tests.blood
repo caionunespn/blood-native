@@ -1,0 +1,52 @@
+namespace app
+
+test "the clipboard trace captures the count before the export tap" {
+    for platform in [native.Platform.Ios, native.Platform.Android, native.Platform.Web] {
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
+        assert t.text("meter/count") == "0"
+        t.tap("meter/actions/more")
+        t.tap("meter/actions/more")
+        t.tap("meter/actions/less")
+        assert t.text("meter/count") == "1"
+        t.tap("meter/copy")
+        let os = match platform {
+            .Ios => ""
+            .Android => ",\"platform\":\"Android\""
+            .Web => ",\"platform\":\"Web\""
+        }
+        let expected = "{\"version\":1,\"steps\":[[\"tap\",\"meter/actions/more\"],[\"tap\",\"meter/actions/more\"],[\"tap\",\"meter/actions/less\"]]$os,\"expect\":[\"meter/count\",\"1\"]}"
+        assert t.called("clipboard", "copy") == "[${std.json.encode(expected)}]"
+        t.tap("meter/copy")
+        assert t.called("clipboard", "copy") == "[${std.json.encode(expected)}]"
+        t.tap("meter/actions/more")
+        assert t.text("meter/header/steps") == "4 / 64"
+    }
+}
+
+test "reset changes the count and stays in the recording" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.tap("meter/actions/less")
+    assert t.text("meter/count") == "-1"
+    t.tap("meter/reset")
+    assert t.text("meter/count") == "0"
+    t.tap("meter/copy")
+    let expected = "{\"version\":1,\"steps\":[[\"tap\",\"meter/actions/less\"],[\"tap\",\"meter/reset\"]],\"expect\":[\"meter/count\",\"0\"]}"
+    assert t.called("clipboard", "copy") == "[${std.json.encode(expected)}]"
+}
+
+test "a full trace leaves the final count available for export" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    for _ in 0..64 { t.tap("meter/actions/more") }
+    assert t.text("meter/count") == "64"
+    assert t.text("meter/header/steps") == "64 / 64"
+    assert !t.has("meter/actions")
+    assert !t.has("meter/reset")
+    t.tap("meter/copy")
+    let expected = "{\"version\":1,\"steps\":["
+    for i in 0..64 {
+        if i > 0 { expected.push(",") }
+        expected.push("[\"tap\",\"meter/actions/more\"]")
+    }
+    expected.push("],\"expect\":[\"meter/count\",\"64\"]}")
+    assert t.called("clipboard", "copy") == "[${std.json.encode(expected)}]"
+}

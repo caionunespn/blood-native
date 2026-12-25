@@ -1,0 +1,139 @@
+namespace native
+
+@derive(Eq)
+enum CaptureMsg { Tap, Long, Toggle, Text(str), Open, Close, Move }
+
+struct CaptureState {
+    enabled: bool = false
+    count: u64 = 0
+    second: bool = false
+}
+
+priv fn draw_capture(s: CaptureState, mut v: View<CaptureMsg>) {
+    if s.enabled { v.record_interactions() }
+    v.button("toggle", "Record", .Toggle, Style {})
+    v.col("box", Style {}) { v =>
+        v.on_press(.Tap)
+        v.on_long_press(.Long)
+        v.text("count", "${v.recorded.cursor}", Style {})
+    }
+    v.field("input", "", Field {}, Style {}) { move text => .Text(move text) }
+    v.text("disabled", "Disabled", Style {})
+    v.exclude_from_recording("hidden")
+    v.button("hidden", "Excluded", .Tap, Style {})
+    v.on_leave(.Move)
+    v.on_return(.Move)
+}
+
+priv fn on_capture(mut s: CaptureState, move msg: CaptureMsg, mut _: Cmds<CaptureMsg>) {
+    match move msg {
+        .Tap => { s.count += 1 }
+        .Long => { s.count += 10 }
+        .Toggle => { s.enabled = !s.enabled }
+        .Text(_) => {}
+        .Open => { s.second = true }
+        .Close => { s.second = false }
+        .Move => {}
+    }
+}
+
+test "runtime records only committed actions during opt in" {
+    for platform in [Platform.Ios, .Android] {
+        let t = Test.open_in<CaptureState, CaptureMsg>(CaptureState {}, Env { platform }, draw_capture, on_capture)
+        t.tap("box")
+        assert t.text("box/count") == "0"
+        t.tap("toggle")
+        t.press("box")
+        t.cancel("box")
+        t.tap("disabled")
+        t.tap("hidden")
+        t.type_text("input", "never record this")
+        assert t.text("box/count") == "0"
+        t.tap("box/count")
+        assert t.text("box/count") == "1"
+        assert t.app.view.recorded.steps[0] == Recorded.Tap("box")
+        t.leave()
+        t.leave()
+        t.come_back()
+        assert t.app.view.recorded.steps == [Recorded.Tap("box"), .Leave, .ComeBack]
+        t.tap("toggle")
+        assert t.text("box/count") == "0"
+        assert t.app.capture.steps.is_empty()
+        assert t.app.view.recorded.steps.is_empty() && t.app.spare.recorded.steps.is_empty()
+        assert t.app.view.capture_keys.is_empty() && t.app.spare.capture_keys.is_empty()
+        t.tap("toggle")
+        assert t.text("box/count") == "0"
+    }
+}
+
+test "a long press records the entire gesture or none of it" {
+    for platform in [Platform.Ios, .Android] {
+        let t = Test.open_in<CaptureState, CaptureMsg>(CaptureState { enabled: true }, Env { platform }, draw_capture, on_capture)
+        t.press("box")
+        t.wait(500.0)
+        t.release("box")
+        assert t.app.state.count == 10
+        assert t.app.capture.steps == [Recorded.Press("box"), .Wait(500), .Release("box")]
+        t.app.capture.limit = 5
+        t.press("box")
+        t.wait(500.0)
+        t.release("box")
+        assert t.app.state.count == 20
+        assert t.app.capture.cursor == 3
+    }
+}
+
+priv fn draw_capture_tabs(s: CaptureState, mut v: View<CaptureMsg>) {
+    v.record_interactions()
+    v.tabs("tabs", Tabs {}) { v =>
+        v.tab("first", Tab { title: "First" }, !s.second, .Close) { v =>
+            v.refresh("pull", false, WHITE, .Move) { v =>
+                v.scroll("feed", Style {}) { v => v.text("title", "Hello", Style {}) }
+            }
+        }
+        v.tab("second", Tab { title: "Second" }, s.second, .Open) { v =>
+            if s.enabled { v.exclude_from_recording("nav") }
+            v.stack("nav") { v =>
+                v.screen("detail", Screen { title: "Detail" }) { v =>
+                    v.on_back(.Close)
+                    v.text("label", "More", Style {})
+                }
+            }
+        }
+    }
+}
+
+test "capture refresh, tab selection, dismissal and back without tab echoes" {
+    for platform in [Platform.Ios, .Android] {
+        let t = Test.open_in<CaptureState, CaptureMsg>(CaptureState {}, Env { platform }, draw_capture_tabs, on_capture)
+        t.pull("tabs/first/pull")
+        t.open_tab("tabs/second")
+        t.tab_moved("tabs/second", 2, "programmatic-js")
+        t.swipe_back("tabs/second/nav/detail")
+        t.open_tab("tabs/second")
+        t.back()
+        let path = if platform is .Android { "tabs/first/pull" } else { "tabs/first/pull/feed/refresh" }
+        assert t.app.capture.steps == [Recorded.Pull(path), .OpenTab("tabs/second"), .SwipeBack("tabs/second/nav/detail"), .OpenTab("tabs/second"), .Back]
+    }
+}
+
+test "back and dismissal on an excluded screen leave no trace" {
+    for platform in [Platform.Ios, .Android] {
+        let t = Test.open_in<CaptureState, CaptureMsg>(CaptureState { enabled: true, second: true }, Env { platform }, draw_capture_tabs, on_capture)
+        t.back()
+        assert !t.app.state.second && t.app.capture.steps.is_empty()
+        t.open_tab("tabs/second")
+        t.swipe_back("tabs/second/nav/detail")
+        assert !t.app.state.second && t.app.capture.steps == [Recorded.OpenTab("tabs/second")]
+    }
+}
+
+test "header back records the active screen and respects exclusions" {
+    for hidden in [false, true] {
+        let t = Test.open_in<CaptureState, CaptureMsg>(CaptureState { enabled: hidden, second: true }, Env { platform: .Ios }, draw_capture_tabs, on_capture)
+        let slot = t.slot("tabs/second/nav/detail")
+        t.numbers(slot, E_HEADER_BACK_BUTTON_CLICKED, [])
+        assert !t.app.state.second
+        if hidden { assert t.app.capture.steps.is_empty() } else { assert t.app.capture.steps == [Recorded.Back] }
+    }
+}
