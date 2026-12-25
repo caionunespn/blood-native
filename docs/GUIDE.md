@@ -434,6 +434,8 @@ priv fn on_away(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
 
 What counts is up to the phone. On an iPhone Control Center is not leaving, but the notifications are, once they cover the whole screen. On Android the notifications are not, but the share sheet is, because it is a screen of another app. In the browser preview the app leaves when its tab is hidden.
 
+The browser preview draws the whole phone smaller when the window is too low for it. `v.env.width` and `v.env.height` stay the same.
+
 If a request works on a phone but the browser preview says `Failed to fetch`, check the browser console for a CORS error. The browser can read a response from another origin only if the server allows it. If you control the server, configure it to allow the preview's origin with `Access-Control-Allow-Origin`. You can also try the request on a phone or in a simulator.
 
 Things that just happen are commands. `on` gives them to `cmds`:
