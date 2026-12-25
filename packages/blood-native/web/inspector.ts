@@ -77,7 +77,7 @@ body:has(#bn-inspect) { grid-template-columns: 393px minmax(365px, 485px); justi
     recorded = generation()
     last = samples.at(-1)
     const { current, rows } = timeline(samples, selected)
-    panel.querySelector('small')!.textContent = rows.length + ' / 120 steps'
+    panel.querySelector('small')!.textContent = countLabel(rows.length, 'step')
     const offset = list.scrollTop
     while (list.childElementCount > rows.length) list.lastElementChild!.remove()
     for (const [index, row] of rows.entries()) {
@@ -86,7 +86,9 @@ body:has(#bn-inspect) { grid-template-columns: 393px minmax(365px, 485px); justi
       button.type = 'button'
       button.setAttribute('aria-pressed', String(row.step === current?.step))
       button.innerHTML = `#${row.step}<b><i style="width:${row.engine}%"></i><i style="width:${row.host}%"></i></b><span>${row.total} ms</span>`
+      const drawn = recorded
       button.onclick = () => {
+        if (drawn !== generation()) return
         frozen = samples
         selected = row.step
         pause.textContent = 'Resume'
