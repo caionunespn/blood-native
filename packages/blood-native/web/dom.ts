@@ -529,13 +529,12 @@ export class DomFabric {
     const easing = config.update.type === 'spring' ? 'cubic-bezier(0.3, 1.5, 0.5, 1)' : 'ease-in-out'
     const shifted = new Map<Element, [number, number]>()
     const zoom = this.zoom()
-    for (const element of this.root.querySelectorAll('.bn-view, .bn-text, .bn-image, .bn-svg')) {
+    for (const [element, now] of this.places()) {
       const old = before.get(element)
       if (!old) {
         if (config.create && before.has(element.parentElement!)) element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: config.duration })
         continue
       }
-      const now = element.getBoundingClientRect()
       const [px, py] = shifted.get(element.parentElement!) ?? [0, 0]
       const x = (old.x - now.x) / zoom
       const y = (old.y - now.y) / zoom
@@ -557,8 +556,12 @@ function sharper(sources: Props[] = []): string {
   return sources.length < 2 ? '' : sources.map(({ uri, scale }) => `${uri.replace(/\s/g, '%20')} ${scale}x`).join(', ')
 }
 
+function cssString(value: string): string {
+  return value.replace(/["\\\n\r\f]/g, char => char === '"' || char === '\\' ? '\\' + char : '\\' + char.charCodeAt(0).toString(16) + ' ')
+}
+
 function pictureSet(sources: Props[]): string {
-  return `image-set(${sources.map(({ uri, scale }) => `url("${uri}") ${scale ?? 1}x`).join(', ')})`
+  return `image-set(${sources.map(({ uri, scale }) => `url("${cssString(uri)}") ${scale ?? 1}x`).join(', ')})`
 }
 
 function tabParts({ source, title, badgeValue }: Props): HTMLElement[] {

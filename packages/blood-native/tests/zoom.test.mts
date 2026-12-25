@@ -61,21 +61,21 @@ class FakeElement {
   }
 }
 
-function open(t: TestContext, zoom: number) {
+function open(t: TestContext, zoom: number, tags = [6, 8]) {
   const before = { document: globalThis.document, addEventListener: globalThis.addEventListener }
   t.after(() => Object.assign(globalThis, before))
   Object.assign(globalThis, { document: { createElement: () => new FakeElement() }, addEventListener: () => {} })
   FakeElement.zoom = zoom
   const root = new FakeElement()
   const dom = new DomFabric(root as any, { top: 0, bottom: 0 })
-  const rows = [6, 8].map((tag) => dom.createNode(tag, 'View', 1, { height: 100 }, {}))
+  const rows = tags.map((tag) => dom.createNode(tag, 'View', 1, { height: 100 }, {}))
   const content = dom.createNode(4, 'View', 1, {}, {})
   const list = dom.createNode(2, 'ScrollView', 1, { maintainVisibleContentPosition: { minIndexForVisible: 0 } }, {})
   const show = (heights: number[]) => {
     const sized = rows.map((row, at) => dom.cloneNodeWithNewProps(row, { height: heights[at] }))
     dom.completeRoot(1, [dom.cloneNodeWithNewChildren(list, [dom.cloneNodeWithNewChildren(content, sized)])])
   }
-  show([100, 100])
+  show(tags.map(() => 100))
   return { dom, root, rows, show, list: root.children[0] }
 }
 
@@ -114,3 +114,15 @@ for (const zoom of [1, 0.8, 0.5]) {
     near(y, -40)
   })
 }
+
+test('the next row is measured before the previous row starts moving', (t) => {
+  const { dom, list, show } = open(t, 0.8, [6, 8, 10])
+  const [, first, second] = list.children[0].children
+  const rect = second.getBoundingClientRect.bind(second)
+  second.getBoundingClientRect = () => {
+    assert.equal(first.frames.length, 0)
+    return rect()
+  }
+  dom.configureNextLayoutAnimation({ duration: 100, update: { type: 'easeInEaseOut' } }, () => {})
+  show([140, 100, 100])
+})

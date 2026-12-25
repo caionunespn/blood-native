@@ -64,3 +64,10 @@ test('a tinted picture is a mask over its color, and a picture again without it'
   assert.equal(image.style.maskImage, '')
   assert.equal(image.style.backgroundColor, '')
 })
+
+test('icon URIs stay inside the CSS string', (t) => {
+  const { root, dom } = page(t)
+  const source = [{ uri: 'assets/a"b\\c\nd.png' }]
+  dom.completeRoot(1, [dom.createNode(2, 'Image', 1, { source, tintColor: 0xffc4122f }, {})])
+  assert.equal(root.children[0].style.maskImage, 'image-set(url("assets/a\\"b\\\\c\\a d.png") 1x)')
+})
