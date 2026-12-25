@@ -321,11 +321,20 @@ export class DomFabric {
     } else if (family.view === 'Image') {
       const fit = props.resizeMode ?? 'cover'
       const uri = props.source?.[0]?.uri
-      if (uri !== family.shown?.props.source?.[0]?.uri) {
-        say(element, 'srcset', fit === 'center' ? '' : sharper(props.source))
-        say(element, 'src', uri)
+      const tinted = props.tintColor !== undefined
+      const shown = family.shown?.props
+      if (uri !== shown?.source?.[0]?.uri || tinted !== (shown?.tintColor !== undefined)) {
+        say(element, 'srcset', fit === 'center' || tinted ? '' : sharper(props.source))
+        say(element, 'src', tinted ? undefined : uri)
       }
       next.objectFit = fit === 'center' ? 'scale-down' : fit === 'stretch' ? 'fill' : fit
+      if (tinted && props.source) {
+        next.backgroundColor = color(props.tintColor)
+        next.maskImage = pictureSet(props.source)
+        next.maskSize = fit === 'stretch' ? '100% 100%' : fit === 'center' ? 'auto' : fit
+        next.maskPosition = 'center'
+        next.maskRepeat = 'no-repeat'
+      }
     } else if (family.view === 'TextInput') {
       const input = element as HTMLInputElement
       input.placeholder = props.placeholder ?? ''
@@ -548,6 +557,10 @@ function sharper(sources: Props[] = []): string {
   return sources.length < 2 ? '' : sources.map(({ uri, scale }) => `${uri.replace(/\s/g, '%20')} ${scale}x`).join(', ')
 }
 
+function pictureSet(sources: Props[]): string {
+  return `image-set(${sources.map(({ uri, scale }) => `url("${uri}") ${scale ?? 1}x`).join(', ')})`
+}
+
 function tabParts({ source, title, badgeValue }: Props): HTMLElement[] {
   const part = (name: string, text = ''): HTMLElement => {
     const element = document.createElement(name)
@@ -557,7 +570,7 @@ function tabParts({ source, title, badgeValue }: Props): HTMLElement[] {
   const parts = [part('span', title)]
   if (source) {
     const picture = part('i')
-    picture.style.maskImage = `image-set(${source.map(({ uri, scale }: Props) => `url("${uri}") ${scale}x`).join(', ')})`
+    picture.style.maskImage = pictureSet(source)
     parts.unshift(picture)
   }
   if (badgeValue) parts.push(part('b', badgeValue))

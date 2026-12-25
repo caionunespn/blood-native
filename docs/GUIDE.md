@@ -258,6 +258,12 @@ v.image("map", "asset:map.png", .Contain, native.Style { height: 120.0 })
 
 `asset:map.png` is the file `assets/map.png`. Add `map@2x.png` and `map@3x.png` next to it for sharper screens.
 
+`v.icon` shows a picture in one color: everything in it that isn't transparent gets that color. One file is then enough for an icon that is grey, red when it is chosen and white in dark mode. The picture fits like `.Contain`.
+
+```blood
+v.icon("news", "asset:news.png", if s.place is .News { BLOOD } else { v.ink() }, native.Style { width: 24.0, height: 24.0 })
+```
+
 For vector graphics and icons, `v.svg` draws native SVG nodes (`v.path`, `v.circle`, `v.rect`, `v.line`, `v.svg_group`) backed by `react-native-svg` on iOS and Android and `<svg>` in the browser. Set `color` on `Svg` or `Style` to drive `.Current` (`currentColor`) brushes:
 
 ```blood

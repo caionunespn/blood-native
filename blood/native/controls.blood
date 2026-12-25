@@ -147,7 +147,14 @@ pub fn View.spinner<Msg>(mut v: View<Msg>, key: str, color: Color) {
 @derive(Copy, Eq)
 pub enum Fit { Cover, Contain, Stretch, Center }
 
-pub fn View.image<Msg>(mut v: View<Msg>, key: str, url: str, fit: Fit, s: Style) {
+pub fn View.image<Msg>(mut v: View<Msg>, key: str, url: str, fit: Fit, s: Style) { let _ = v.picture(key, url, fit, s) }
+
+pub fn View.icon<Msg>(mut v: View<Msg>, key: str, url: str, color: Color, s: Style) {
+    let i = v.picture(key, url, .Contain, s)
+    v.set_color(i, K_TINT_COLOR, color)
+}
+
+priv fn View.picture<Msg>(mut v: View<Msg>, key: str, url: str, fit: Fit, s: Style) -> u32 {
     let overflow: Overflow = .Hidden
     let i = v.leaf(key, V_IMAGE, Style { overflow, ..s })
     let link = quoted(url)
@@ -162,6 +169,7 @@ pub fn View.image<Msg>(mut v: View<Msg>, key: str, url: str, fit: Fit, s: Style)
         .Stretch => S_STRETCH
         .Center => S_CENTER
     })
+    i
 }
 
 priv fn Style.scroll_part(s: Style, dir: Dir) -> Style {
