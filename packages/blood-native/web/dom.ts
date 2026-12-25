@@ -305,6 +305,7 @@ export class DomFabric {
 
   private paint(node: Node, element: HTMLElement | SVGElement): void {
     const { family, props } = node
+    say(element, 'data-testid', props.testID)
     if (family.view in SVG_SHAPES) {
       paintShape(element as SVGElement, props)
       return
