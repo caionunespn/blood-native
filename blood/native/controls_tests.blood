@@ -447,3 +447,25 @@ test "the rows of a list follow the padding of each side" {
         assert t.prop("$list/0", "right") == right
     }
 }
+
+priv fn draw_control_labels(s: Form, mut v: View<FormMsg>) {
+    v.field("email", s.name, Field { placeholder: "Email" }, Style {}) { move t => .Typed(move t) }
+    v.accessibility_label(if s.wifi { "Email for news" } else { "Email address" })
+    v.switch("news", s.wifi, CLEAR) { on => .Wifi(on) }
+    if s.wifi { v.accessibility_label("News by email") }
+}
+
+test "fields and switches have independent accessibility labels on both phones" {
+    for platform in [Platform.Ios, Platform.Android] {
+        let t = Test.open_in<Form, FormMsg>(Form {}, Env { platform }, draw_control_labels, on_form)
+        assert t.prop("email", "accessibilityLabel") == "Email address"
+        assert t.prop("email", "accessible") == "true"
+        assert t.prop("news", "accessibilityLabel") == ""
+        t.flip("news", true)
+        assert t.prop("email", "accessibilityLabel") == "Email for news"
+        assert t.prop("news", "accessibilityLabel") == "News by email"
+        t.flip("news", false)
+        assert t.prop("email", "accessibilityLabel") == "Email address"
+        assert t.prop("news", "accessibilityLabel") == ""
+    }
+}
