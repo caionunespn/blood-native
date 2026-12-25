@@ -47,7 +47,7 @@ The original order passes. Swapping the last two replies fails. The command auto
 
 `--explore` sets a budget of 1 to 64 distinct orders including the original. The search alternates random pair swaps with shuffles of the suffix. Use the same unsigned 32-bit seed (default 1) to repeat a search. The prefix defaults to zero and only fixes setup during exploration. Reduction may remove unnecessary setup. Sampling may stop early and cannot prove every order works.
 
-Read `exploration` for the seed, prefix, budget, orders tried, passes and invalid orders. Invalid orders count toward the budget. If none fail, replay returns a passing order if one exists and exits 2 if all are invalid. Use `require` to rule out incomplete runs that reach the wrong headline for an unrelated reason.
+Read `exploration` for the seed, prefix, budget, orders tried, passes and invalid orders. Invalid orders count toward the budget. If an order times out or exceeds the compiler output limit, exploration stops with status `error`, exit 2, the affected trace and the counts so far. It writes no test file. If none fail, replay returns a passing order if one exists and exits 2 if all are invalid. Use `require` to rule out incomplete runs that reach the wrong headline for an unrelated reason.
 
 ## Write a trace
 

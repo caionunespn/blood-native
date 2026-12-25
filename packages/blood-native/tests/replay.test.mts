@@ -182,3 +182,19 @@ test('only the app namespace supplies the host initializer and snapshot codec', 
     assert.equal(host.keeps, true)
   }
 })
+
+test('a stalled probe returns its seed and partial counts without claiming a pass', () => {
+  for (const code of ['ETIMEDOUT', 'ENOBUFS']) {
+    let calls = 0
+    const found = explore(trace, () => {
+      if (++calls === 1) return { status: 'passed' }
+      throw Object.assign(new Error('probe failed'), { code })
+    }, { limit: 4, seed: 98 })
+    assert.equal(found.outcome.status, 'error')
+    assert.equal(found.exploration.seed, 98)
+    assert.equal(found.exploration.tried, 2)
+    assert.equal(found.exploration.passed, 1)
+    assert.equal(found.exploration.invalid, 0)
+    assert.notDeepEqual(found.sample.steps, trace.steps)
+  }
+})

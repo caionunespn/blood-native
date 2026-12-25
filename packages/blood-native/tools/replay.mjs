@@ -116,8 +116,14 @@ export function explore(trace, run, { limit, prefix = 0, seed = 1 }) {
   let chosen
   for (const steps of orders(trace.steps, prefix, seed, limit)) {
     const sample = { ...trace, steps }
-    const outcome = run(sample)
     exploration.tried++
+    let outcome
+    try {
+      outcome = run(sample)
+    } catch (error) {
+      if (!['ETIMEDOUT', 'ENOBUFS'].includes(error?.code)) throw error
+      return { sample, outcome: { status: 'error', code: error.code }, exploration }
+    }
     if (outcome.status === 'failed') return { sample, outcome, exploration }
     exploration[outcome.status]++
     if (!chosen || chosen.outcome.status === 'invalid') chosen = { sample, outcome }
@@ -161,6 +167,9 @@ export function replay(root, trace, minimize = false, search = undefined) {
     }
     const probe = sample => execute(sample, true)
     const found = search ? explore(trace, probe, search) : null
+    if (found?.outcome.status === 'error') {
+      return { ...found.outcome, exploration: found.exploration, trace: found.sample }
+    }
     const sample = found?.sample ?? trace
     const shrink = found ? found.outcome.status === 'failed' : minimize
     const reduction = shrink ? reduceTrace(sample, probe, found?.outcome) : null
@@ -215,7 +224,7 @@ export async function runReplay(args) {
     return serve(trace, () => replay(root, trace))
   }
   const result = replay(root, trace, values.minimize, search)
-  if (values.out && result.status !== 'invalid') writeFileSync(values.out, result.test, { flag: 'wx' })
+  if (values.out && ['passed', 'failed'].includes(result.status)) writeFileSync(values.out, result.test, { flag: 'wx' })
   console.log(JSON.stringify(result, null, 2))
   process.exitCode = result.status === 'passed' ? 0 : result.status === 'failed' ? 1 : 2
 }
