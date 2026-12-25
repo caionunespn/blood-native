@@ -424,6 +424,11 @@ pub fn View.label<Msg>(mut v: View<Msg>, text: str) {
     v.set_str(i, K_ACCESSIBILITY_LABEL, text)
 }
 
+pub fn View.test_id<Msg>(mut v: View<Msg>, id: str) {
+    let i = v.parent()
+    v.set_str(i, K_TEST_ID, id)
+}
+
 @derive(Copy, Eq)
 pub enum Role { Button, Link, Header, Image, Switch, Checkbox }
 
