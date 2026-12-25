@@ -165,3 +165,20 @@ test('seeded orders preserve setup, skip duplicates and count invalid cases sepa
     assert.throws(() => explore(trace, () => assert.fail('invalid search reached execution'), config), /Expected/)
   }
 })
+
+test('only the app namespace supplies the host initializer and snapshot codec', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'bn-namespace-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  cpSync(join(repository, 'examples/counter/src'), join(cwd, 'src'), { recursive: true })
+  writeFileSync(join(cwd, 'package.json'), '{}')
+  writeFileSync(join(cwd, 'src/extra.blood'), 'namespace app.other\npub struct State { value: u64 = 1 }\npub fn init() -> State { State {} }\n')
+  const project = openProject(cwd)
+  for (const starts of [false, true]) {
+    if (starts) writeFileSync(join(cwd, 'src/init.blood'), 'namespace app\npub fn init() -> State { State {} }\n')
+    const host = syncProject(project)
+    const check = spawnSync(findBlood(), ['check', 'bn_host'], { cwd, encoding: 'utf8' })
+    assert.equal(check.status, 0, check.stdout + check.stderr)
+    assert.equal(host.starts, starts)
+    assert.equal(host.keeps, true)
+  }
+})
