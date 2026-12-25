@@ -1,0 +1,54 @@
+namespace native
+
+@derive(Eq)
+enum WindowMsg { Shrink }
+
+struct WindowState { count: u64 = 10_000 }
+
+priv fn on_window(mut s: WindowState, move _: WindowMsg, mut _: Cmds<WindowMsg>) {
+    s.count = 4
+}
+
+priv fn draw_padded(s: WindowState, mut v: View<WindowMsg>) {
+    v.list("rows", s.count, 50.0, Style { padding_top: 900.0 }) { v, i => v.text("text", "$i", Style {}) }
+    v.button("shrink", "Shrink", .Shrink, Style {})
+}
+
+test "a padded list keeps visible rows when the header is tall or the data shrinks" {
+    for platform in [Platform.Ios, .Android] {
+        let t = Test.open_in<WindowState, WindowMsg>(WindowState {}, Env { platform, height: 400.0 }, draw_padded, on_window)
+        t.scroll_to("rows", 900.0)
+        assert t.has("rows/0")
+        t.scroll_to("rows", 100_900.0)
+        assert t.text("rows/2000/text") == "2000"
+        assert t.has("rows/2007") && !t.has("rows/0")
+        t.tap("shrink")
+        assert t.has("rows/0") && t.has("rows/3") && !t.has("rows/4")
+        t.scroll_to("rows", 0.0)
+        assert t.has("rows/0")
+    }
+}
+
+priv fn draw_ahead(s: WindowState, mut v: View<WindowMsg>) {
+    v.feed_ahead("rows", s.count, { _ => 100.0 }, Style {}) { v, i => v.text("text", "$i", Style {}) }
+}
+
+test "a feed looks ahead at most one screen and reverses on the next draw" {
+    for platform in [Platform.Ios, .Android] {
+        let t = Test.open_in<WindowState, WindowMsg>(WindowState {}, Env { platform, height: 400.0 }, draw_ahead, on_window)
+        assert t.has("rows/6") && !t.has("rows/7")
+        t.scroll_to("rows", 500_000.0)
+        assert t.has("rows/4998") && !t.has("rows/4997")
+        assert t.has("rows/5010") && !t.has("rows/5011")
+        t.step(Wire { words: [EV_REDRAW] })
+        assert t.has("rows/5010")
+        let commits = t.screen.commits
+        t.scroll_to("rows", 500_400.0)
+        assert t.screen.commits == commits
+        t.scroll_to("rows", 499_000.0)
+        assert t.has("rows/4984") && !t.has("rows/4983")
+        assert t.has("rows/4996") && !t.has("rows/4997")
+        t.scroll_to("rows", 0.0)
+        assert t.has("rows/0") && !t.has("rows/7")
+    }
+}

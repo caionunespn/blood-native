@@ -4,7 +4,7 @@ priv const SPARE_ROWS: u64 = 6
 
 pub fn Scroll.window(s: Scroll) -> (u64, u64) {
     if s.count == 0 || s.row <= 0.0 { return (0, 0) }
-    let top = if s.y > 0.0 { (s.y / s.row).to_u64() } else { 0 }
+    let top = s.row_at(s.within(s.y))
     let rows = (s.height / s.row).to_u64() + 2
     let first = if top > SPARE_ROWS { top - SPARE_ROWS } else { 0 }
     let last = top + rows + SPARE_ROWS
@@ -12,8 +12,8 @@ pub fn Scroll.window(s: Scroll) -> (u64, u64) {
 }
 
 pub fn Scroll.stale(s: Scroll) -> bool {
-    if s.count == 0 { return false }
-    let top = if s.y > 0.0 { (s.y / s.row).to_u64() } else { 0 }
+    if s.count == 0 || s.row <= 0.0 { return false }
+    let top = s.row_at(s.within(s.y))
     let rows = (s.height / s.row).to_u64() + 2
     let end = if top + rows > s.count { s.count } else { top + rows }
     top < s.first || end > s.last || s.first + SPARE_ROWS * 3 < top

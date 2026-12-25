@@ -1,0 +1,68 @@
+namespace native
+
+@derive(Eq)
+enum Aim { Tiny, Up, Down }
+struct Meter { goal: f32 = 0.0 }
+
+priv fn aim(mut s: Meter, move msg: Aim, mut _: Cmds<Aim>) {
+    s.goal = match msg {
+        .Tiny => 0.001,
+        .Up => 1.0,
+        .Down => 0.0,
+    }
+}
+
+priv fn draw_meter(s: Meter, mut v: View<Aim>) {
+    let x = v.spring("fill", s.goal, BOUNCY)
+    v.text("gauge", "Level", Style { left: x })
+    v.button("tiny", "Tiny", .Tiny, Style {})
+}
+
+test "a tiny spring change reaches its target even if no frame is requested" {
+    let t = Test.open<Meter, Aim>(Meter {}, draw_meter, aim)
+    t.tap("tiny")
+    t.settle()
+    assert t.app.view.springs[0].x == 0.001
+}
+
+priv fn draw_clamped(s: Meter, mut v: View<Aim>) {
+    let x = v.spring("fill", s.goal, Motion { clamp: true, ..BOUNCY })
+    v.text("gauge", "Level", Style { left: x })
+    v.button("up", "Up", .Up, Style {})
+    v.button("down", "Down", .Down, Style {})
+}
+
+test "a clamped spring lands at the first crossing in either direction" {
+    for platform in [Platform.Ios, .Android] {
+        let t = Test.open_in<Meter, Aim>(Meter {}, Env { platform }, draw_clamped, aim)
+        for target in ["up", "down"] {
+            t.tap(target)
+            for _ in 0..24 {
+                if t.screen.frames == 0 { break }
+                t.frame()
+                let x = t.app.view.springs[0].x
+                assert x >= 0.0 && x <= 1.0
+            }
+            assert t.screen.frames == 0
+            assert t.app.view.springs[0].x == t.app.state.goal
+            assert t.app.view.springs[0].v == 0.0
+        }
+    }
+}
+
+test "a clamped spring can change direction and respects reduced motion" {
+    let t = Test.open<Meter, Aim>(Meter {}, draw_clamped, aim)
+    t.tap("up")
+    t.frame()
+    t.frame()
+    let before = t.app.view.springs[0].x
+    assert before > 0.0 && before < 1.0
+    t.tap("down")
+    assert t.app.view.springs[0].x == before
+    t.settle()
+    assert t.app.view.springs[0].x == 0.0
+    let still = Test.open_in<Meter, Aim>(Meter {}, Env { reduce_motion: true }, draw_clamped, aim)
+    still.tap("up")
+    assert still.app.view.springs[0].x == 1.0
+    assert still.screen.frames == 0
+}
