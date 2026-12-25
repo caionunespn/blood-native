@@ -1,5 +1,11 @@
 # Inspect a running app
 
+Run `blood-native web` and open [the timeline](http://localhost:4800/?inspect) on the default port. For another port, add `?inspect` to the preview URL. The panel sits beside the phone or below it on narrow screens. It only opens in a live preview.
+
+Each bar splits one step into engine and host time. The longest step sets the scale. A very fast step can round to zero. Select a step to freeze the display and inspect its operations. Pause holds the display while the app keeps recording. Resume returns to the most recent 120 steps. Clear starts a new recording. Reloading resets the live history.
+
+## Use the console
+
 In the browser preview, open the console and start recording.
 
 ```js

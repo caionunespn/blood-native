@@ -1,3 +1,4 @@
+import { inspect } from './inspector'
 import { CompiledEngine, type CompiledApp } from '../src/engine'
 import { Host } from '../src/host'
 import { checkedLimit } from '../src/profile'
@@ -91,6 +92,7 @@ Object.assign(globalThis, {
 start()
 
 if (document.documentElement.dataset.live !== undefined) {
+  if (new URLSearchParams(location.search).has('inspect')) inspect(history, profile)
   const events = new EventSource('events')
   events.onmessage = () => void start()
 }
