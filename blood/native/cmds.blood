@@ -41,6 +41,14 @@ pub fn Cmds.scroll_to<Msg>(mut c: Cmds<Msg>, path: str, y: f32) {
     c.list.push(.ScrollTo { id: Id.of(path), x: 0.0, y, animated: true, row: 0 })
 }
 
+pub fn Cmds.slide_to<Msg>(mut c: Cmds<Msg>, path: str, x: f32) {
+    c.list.push(.ScrollTo { id: Id.of(path), x, y: 0.0, animated: true, row: 0 })
+}
+
+pub fn Cmds.jump_to<Msg>(mut c: Cmds<Msg>, path: str, offset: f32) {
+    c.list.push(.ScrollTo { id: Id.of(path), x: 0.0, y: offset, animated: false, row: 0 })
+}
+
 pub fn Cmds.scroll_to_row<Msg>(mut c: Cmds<Msg>, path: str, row: u64) {
     c.list.push(.ScrollTo { id: Id.of(path), x: 0.0, y: 0.0, animated: true, row })
 }

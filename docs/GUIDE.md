@@ -461,6 +461,8 @@ cmds.ask("Remove this person?", "You can't undo this.", [
 ])
 ```
 
+`cmds.scroll_to(path, y)` glides to a vertical offset in a scroll view or a list. `cmds.slide_to("days", 128.0)` glides to the second card in the strip above. To go straight to a saved position, use `cmds.jump_to(path, offset)`. The offset counts from the left in a strip and from the top in a scroll view or a list.
+
 `cmds.send(.Hide)` sends another message, which `on` gets right after this one.
 
 Without choices, `cmds.ask` shows an "OK" that sends no message. Android has room for three choices and leaves out the rest.

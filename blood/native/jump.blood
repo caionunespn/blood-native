@@ -68,6 +68,13 @@ priv fn Scroll.lost(s: Scroll) -> bool {
 fn Runtime.scroll<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>, goal: Goal, x: f32, animated: bool, asked: bool) {
     let i = r.view.scroll_at(goal.id)
     if i == r.view.scrolls.len() || !r.view.scrolls[i].jump.on {
+        if !animated {
+            let at = r.view.tree.find(goal.id)
+            if at != NONE && r.view.tree.attr(at, K_HORIZONTAL) != NONE {
+                r.command(goal.id, C_SCROLL_TO, "[${goal.y},0.0,false]")
+                return
+            }
+        }
         let to = r.landing(goal.id, goal.y)
         r.command(goal.id, C_SCROLL_TO, "[$x,$to,$animated]")
         return
@@ -88,7 +95,7 @@ fn Runtime.scroll<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime
     let from = if jump.far { r.landing(goal.id, jump.from) } else { jump.from }
     let to = r.resting(i, jump.to)
     let late = r.env.platform is .Android && r.view.scrolls[i].slipped()
-    if jump.far || late { r.command(goal.id, C_SCROLL_TO, "[$x,$from,false]") }
+    if animated && (jump.far || late) { r.command(goal.id, C_SCROLL_TO, "[$x,$from,false]") }
     r.command(goal.id, C_SCROLL_TO, "[$x,$to,$animated]")
     r.view.scrolls[i].jump.rest = std.f32.min(to, jump.rest)
 }
