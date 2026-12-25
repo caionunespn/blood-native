@@ -695,6 +695,7 @@ test "adding a person" {
 | Call | What it does |
 | --- | --- |
 | `tap`, `press`, `release` | Touch the view at a path |
+| `hold` | Press the view at a path long enough for a long press, and lift |
 | `press_with`, `release_with` | The same with one of several fingers, by number |
 | `drag(path, x, y, ms)` | Move a finger over a view and lift it |
 | `move_by(path, x, y, ms)`, `cancel` | A part of a drag, between `press` and `release`, and a finger the phone takes away |
@@ -710,14 +711,12 @@ test "adding a person" {
 | `view_event(path, event, body)` | Send an event of a native view, with its data as JSON |
 | `has`, `text`, `prop`, `sketch` | Look at the screen |
 
-A finger that stays for half a second is a long press. A question from `cmds.ask` is answered with the number of the choice, and the first one is 0:
+A finger that stays for half a second is a long press, and `hold` waits that long. A question from `cmds.ask` is answered with the number of the choice, and the first one is 0:
 
 ```blood
 test "a long press asks before it removes" {
     let t = native.Test.open<State, Msg>(State { people: ["Ada"] }, draw, on)
-    t.press("person")
-    t.wait(500.0)
-    t.release("person")
+    t.hold("person")
     assert t.app.state.people.len() == 1
     t.reply("alert", 1, "")
     assert t.app.state.people.len() == 0

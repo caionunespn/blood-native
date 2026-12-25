@@ -105,6 +105,22 @@ test "a second finger does not end the first one's press" {
     assert t.prop("card/add", "opacity") == ""
 }
 
+priv fn draw_held(s: Count, mut v: View<CountMsg>) {
+    v.text("count", "${s.n}", Style {})
+    v.col("card", Style {}) { v =>
+        v.on_press(.Add)
+        v.on_long_press(.Held)
+    }
+}
+
+test "hold sends the long press and not the press" {
+    let t = Test.open<Count, CountMsg>(Count {}, draw_held, on_count)
+    t.hold("card")
+    assert t.text("count") == "100"
+    t.tap("card")
+    assert t.text("count") == "101"
+}
+
 test "a press ends with the last finger, whichever the phone names" {
     let t = Test.open<Count, CountMsg>(Count {}, draw_count, on_count)
     t.press_with("card/add", 0)

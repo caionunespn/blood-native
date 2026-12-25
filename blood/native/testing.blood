@@ -318,6 +318,12 @@ pub fn Test.tap<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, M
     t.release(path)
 }
 
+pub fn Test.hold<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, path: str) {
+    t.press(path)
+    t.wait(LONG_PRESS)
+    t.release(path)
+}
+
 pub fn Test.cancel<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, Msg>, path: str) {
     t.fingers.clear()
     t.event(path, E_TOUCH_CANCEL)
