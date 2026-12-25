@@ -40,13 +40,16 @@ function method(module, entry, names) {
   const result = name.split('_').map((part) => part[0].toUpperCase() + part.slice(1)).join('') + 'Result'
   if (names.has(result)) throw new Error(`Duplicate binding type: ${result}`)
   names.add(result)
+  const types = new Set([...args, type])
+  let generic = 'Msg'
+  for (let i = 1; types.has(generic); i++) generic = 'Msg' + i
   const params = args.map((arg, i) => `, arg${i}: ${arg}`).join('')
   const encoded = args.map((_, i) => '${std.json.encode(arg' + i + ')}').join(',')
   const value = type === 'str' ? 'reply.body.clone()' : `std.json.decode<${type}>(reply.body) catch { _ => return send(.Invalid) }`
   return `@derive(Eq)
 pub enum ${result} { Ok(${type}), Missing, Failed(str), Invalid }
 
-pub fn ${name}<Msg>(mut v: native.View<Msg>, key: str${params}, send: |move ${result}| -> Msg) {
+pub fn ${name}<${generic}>(mut v: native.View<${generic}>, key: str${params}, send: |move ${result}| -> ${generic}) {
     v.${listen ? 'listen' : 'call'}(key, "${module}", "${target}", "[${encoded}]") { move reply =>
         if !reply.ok {
             if reply.status == 404 { return send(.Missing) }
