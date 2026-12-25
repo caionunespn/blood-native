@@ -1,21 +1,28 @@
 namespace app
 
-const ORDER: [u64; 14] = [12, 11, 10, 0, 13, 2, 1, 8, 3, 4, 5, 6, 7, 9]
+const ORDER: [u64; 14] = [12, 11, 10, 0, 13, 2, 8, 4, 5, 1, 9, 3, 6, 7]
 
 pub fn home(mut v: native.View<Msg>, look: Look) {
     let top = v.env.top + 12.0
     let bottom = v.env.bottom + 8.0
-    let share = (v.env.height - top - bottom - 38.0) / ORDER.len().to_f32()
-    let tall = if share < 98.0 { share } else { 98.0 }
+    let share = (v.env.height - top - bottom - 34.0 - 3.0 * 38.0) / ORDER.len().to_f32()
+    let tall = if share < 44.0 { 44.0 } else { share.min(76.0) }
     let label = native.Style { font: .Mono, font_size: 12.0, weight: .Semibold, color: look.soft, letter_spacing: 1.0 }
-    v.col("page", native.Style { flex: 1.0, padding_x: 24.0, padding_top: top, padding_bottom: bottom }) { v =>
-        v.row("brand", native.Style { height: 38.0, justify: .Between }) { v =>
+    v.scroll("page", native.Style { flex: 1.0, padding_x: 24.0, padding_top: top, padding_bottom: bottom }) { v =>
+        v.row("brand", native.Style { height: 34.0, justify: .Between }) { v =>
             v.text("name", "BLOOD NATIVE", native.Style { color: look.blood, ..label })
             v.text("index", "PLAYGROUND", label)
         }
         for n in 0..ORDER.len() {
             let i = ORDER[n]
-            v.row("$i", native.Style { flex: 1.0, justify: .Between, align: .Center }) { v =>
+            if n == 0 || n == 4 || n == 9 {
+                let section = if n == 0 { "Motion & gestures" } else if n == 4 { "Native controls" } else { "More demos" }
+                v.row("group$n", native.Style { height: 38.0, gap: 12.0, align: .Center }) { v =>
+                    v.text("title", section, native.Style { font_size: 14.0, weight: .Semibold, color: look.blood })
+                    v.space("rule", native.Style { flex: 1.0, height: 1.0, background: look.line })
+                }
+            }
+            v.row("$i", native.Style { height: tall, justify: .Between, align: .Center }) { v =>
                 v.on_press(.Open(i.to_i64()))
                 let held = v.pressed()
                 let color = if held || n == 0 { look.blood } else { look.ink }

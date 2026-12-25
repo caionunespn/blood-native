@@ -241,3 +241,14 @@ test "controls update a badge, share only on request and reset" {
         assert t.has("$path/badge/job")
     }
 }
+
+test "the numbered menu groups motion, native controls and more demos" {
+    let t = opened()
+    let path = "nav/home/page"
+    assert t.text("$path/group0/title") == "Motion & gestures"
+    assert t.text("$path/12/index") == "01."
+    assert t.text("$path/group4/title") == "Native controls"
+    assert t.text("$path/13/index") == "05."
+    assert t.text("$path/group9/title") == "More demos"
+    assert t.text("$path/7/index") == "14."
+}
