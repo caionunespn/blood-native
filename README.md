@@ -1,5 +1,7 @@
 <h1 align="center">
   <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/logo-dark.svg#still">
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/logo.svg#still">
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
     <img src="assets/logo.svg" width="460" alt="Blood Native">
   </picture>
@@ -8,12 +10,12 @@
 <p align="center"><b>Write iOS and Android apps in Blood. Real native views, run with Expo.</b></p>
 
 <p align="center">
-<a href="https://www.npmjs.com/package/blood-native"><img src="https://img.shields.io/npm/v/blood-native?style=flat&label=npm&color=C4122F&labelColor=16090C" alt="Version on npm"></a>
-<a href="#license"><img src="https://img.shields.io/badge/license-MIT-C4122F?style=flat&labelColor=16090C" alt="MIT license"></a>
-<a href="https://blood-lang.org"><img src="https://img.shields.io/badge/Blood-0.0.23-C4122F?style=flat&labelColor=16090C" alt="Blood 0.0.23"></a>
-<a href="https://docs.expo.dev"><img src="https://img.shields.io/badge/Expo_SDK-58-C4122F?style=flat&labelColor=16090C" alt="Expo SDK 58"></a>
-<a href="#where-it-runs"><img src="https://img.shields.io/badge/iOS_17%2B,_Android_9%2B-C4122F?style=flat" alt="iOS 17 and later, Android 9 and later"></a>
-<a href="#limits"><img src="https://img.shields.io/badge/status-early_alpha-C4122F?style=flat&labelColor=16090C" alt="Early alpha"></a>
+<a href="https://www.npmjs.com/package/blood-native"><img src="assets/badges/npm.svg" alt="Version on npm"></a>
+<a href="#license"><img src="assets/badges/license.svg" alt="MIT license"></a>
+<a href="https://blood-lang.org"><img src="assets/badges/blood.svg" alt="Blood 0.0.23"></a>
+<a href="https://docs.expo.dev"><img src="assets/badges/expo.svg" alt="Expo SDK 58"></a>
+<a href="#where-it-runs"><img src="assets/badges/platforms.svg" alt="iOS 17 and later, Android 9 and later"></a>
+<a href="#limits"><img src="assets/badges/status.svg" alt="Early alpha"></a>
 </p>
 
 [Blood](https://blood-lang.org) is a new compiled language by [Anomaly](https://github.com/anomalyco/blood). That is the whole point of this project: you write a phone app in their language. The screens, the logic, the motion and the tests are all Blood.
@@ -298,8 +300,8 @@ Don't build something that has to be safe on this yet: [what to know first, and 
 </p>
 
 <p align="center">
-  <a href="https://github.com/sponsors/erkamyaman"><img src="https://img.shields.io/badge/Become_a_sponsor-%E2%9D%A4-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Become a sponsor"></a>
-  <a href="https://buymeacoffee.com/erkamyaman"><img src="https://img.shields.io/badge/Buy_me_a_coffee-%E2%98%95-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
+  <a href="https://github.com/sponsors/erkamyaman"><img src="assets/badges/sponsor.svg" alt="Become a sponsor"></a>
+  <a href="https://buymeacoffee.com/erkamyaman"><img src="assets/badges/coffee.svg" alt="Buy me a coffee"></a>
 </p>
 
 <p align="center">Sponsoring as a company, or anything else? <a href="mailto:hello@rustanything.ai">hello@rustanything.ai</a></p>
