@@ -65,3 +65,11 @@ test "escaped positional args and a raw reply" {
   assert.equal(result.status, 0, result.stdout + result.stderr)
   assert.match(result.stdout, /4 passed/)
 })
+
+test('generated generics cannot shadow a contract record', () => {
+  const code = generateModule({ module: 'Echo', bindings: [
+    { method: 'run', as: 'echo', args: ['Msg', 'Msg1'], returns: 'Msg' },
+  ] })
+  assert.match(code, /echo<Msg2>\(mut v: native.View<Msg2>, key: str, arg0: Msg, arg1: Msg1, send: \|move EchoResult\| -> Msg2\)/)
+  assert.match(code, /decode<Msg>/)
+})

@@ -66,6 +66,9 @@ test('entry detection ignores commented initializers and tracks compiler pins', 
   writeFileSync(path, '// pub fn init() -> State')
   const first = syncProject(project)
   assert.equal(first.starts, false)
+  writeFileSync(path, '@inline(always) pub fn init() -> State { State {} }')
+  assert.equal(syncProject(project).starts, true)
+  writeFileSync(path, '// pub fn init() -> State')
   project.options.blood = '1.2.3'
   assert.notEqual(syncProject(project).hash, first.hash)
   writeFileSync(path, 'pub fn init() -> State { State {} }')
