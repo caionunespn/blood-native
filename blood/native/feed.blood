@@ -94,6 +94,7 @@ fn View.scroll_at<Msg>(v: View<Msg>, id: Id) -> u64 {
 
 priv fn View.place_rows<Msg>(mut v: View<Msg>, i: u64, count: u64, guess: |u64| -> f32, s: Style, ahead: bool) {
     v.scrolls[i].turn = v.turn
+    v.scrolls[i].size_rows(0.0)
     v.scrolls[i].count = count
     v.scrolls[i].top = s.above()
     v.scrolls[i].tail = s.below() - (if count > 0 { s.between() } else { 0.0 })
