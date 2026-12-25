@@ -7,12 +7,18 @@ const wasm = read('airlock.wasm')
 if (createHash('sha256').update(wasm).digest('hex') !== '8ad666363942db4773267d183b9c12ec6dc11fbb2f6ef12dc2409477f06a8423') {
   throw Error('Unexpected Airlock build')
 }
+const voice = read('blood_sfx.wasm')
+if (createHash('sha256').update(voice).digest('hex') !== 'eff336fd79c0bf405e78be751fc9ea9fb724d97b426a050f1f0774118f5ba6ba') {
+  throw Error('Unexpected Blood sound build')
+}
 const source = read('Finale.tsx.txt').toString()
 const start = source.indexOf('const width = 896')
 const end = source.indexOf('export function Finale()')
 if (start < 0 || end <= start) throw Error('Missing Blood exhibit')
 const renderer = stripTypeScriptTypes(source.slice(start, end))
 const html = read('surface.html').toString()
+  .replace('__VOICE__', voice.toString('base64'))
+  .replace('__BUFFER__', () => stripTypeScriptTypes(read('drop.ts.txt').toString()))
   .replace('__WASM__', wasm.toString('base64'))
   .replace('__RENDERER__', () => renderer)
 mkdirSync(join(__dirname, '.build'), {recursive: true})
