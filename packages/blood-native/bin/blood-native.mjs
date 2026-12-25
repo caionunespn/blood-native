@@ -119,21 +119,21 @@ function portFrom(text) {
   return port
 }
 
-function hasHelp(args) {
+function hasFlag(args, long, short) {
   const end = args.indexOf('--')
-  return (end < 0 ? args : args.slice(0, end)).some((arg) => arg === '--help' || arg === '-h')
+  return (end < 0 ? args : args.slice(0, end)).some((arg) => arg === long || arg === short)
 }
 
 try {
   const name = command.replace(/^--?/, '')
   const run = Object.hasOwn(commands, name) ? commands[name] : undefined
-  if (command === '--version' || command === '-v') {
+  if (command === '--version' || command === '-v' || (run && name !== 'test' && hasFlag(rest, '--version', '-v'))) {
     say(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version)
   } else if (command === '--help' || command === '-h') {
     commands.help()
   } else if (!run) {
     throw new Error(`There is no command "${command}".\n\n${HELP}`)
-  } else if (name !== 'test' && hasHelp(rest)) {
+  } else if (name !== 'test' && hasFlag(rest, '--help', '-h')) {
     commands.help()
   } else {
     await run()
