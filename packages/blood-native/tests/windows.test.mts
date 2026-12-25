@@ -5,7 +5,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { findBlood, findJdk, findWasmTools } from '../tools/toolchain.mjs'
+import { androidTools, findBlood, findJdk, findWasmTools } from '../tools/toolchain.mjs'
 
 function windows(t: TestContext, env: Record<string, string | undefined>) {
   const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
@@ -76,4 +76,12 @@ test('Windows finds clang.exe and wasm-ld.exe in the NDK', (t) => {
   answers(t, root, 'wasm32')
   windows(t, { ANDROID_NDK_HOME: root, BLOOD_CC: undefined, BLOOD_WASM_LD: undefined, PATH: '' })
   assert.deepEqual(findWasmTools(), { clang, linker })
+})
+
+test('Windows finds the NDK in AppData and links the Android library with clang.exe', (t) => {
+  const home = folder()
+  const ndk = join(home, 'AppData/Local/Android/Sdk/ndk/27.1.12297006')
+  const clang = file(join(ndk, 'toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe'))
+  windows(t, { ANDROID_NDK_HOME: undefined, ANDROID_HOME: undefined, ANDROID_SDK_ROOT: undefined, HOME: home, USERPROFILE: home })
+  assert.deepEqual(androidTools(), { ndk, clang })
 })

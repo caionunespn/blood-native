@@ -63,7 +63,8 @@ export function jdkVersion(jdk = findJdk()) {
 
 export function findNdk() {
   if (process.env.ANDROID_NDK_HOME && existsSync(process.env.ANDROID_NDK_HOME)) return process.env.ANDROID_NDK_HOME
-  const homes = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(homedir(), 'Library/Android/sdk'), join(homedir(), 'Android/Sdk')]
+  const folders = ['Library/Android/sdk', 'Android/Sdk', 'AppData/Local/Android/Sdk']
+  const homes = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, ...folders.map((folder) => join(homedir(), folder))]
   for (const home of homes) {
     const root = home && join(home, 'ndk')
     if (!root || !existsSync(root)) continue
@@ -124,5 +125,5 @@ export function androidTools() {
   const ndk = findNdk()
   const bin = ndk && ndkBin(ndk)
   if (!bin) throw new Error('The Android NDK was not found. Install it from Android Studio, or set ANDROID_NDK_HOME.')
-  return { ndk, clang: join(bin, 'aarch64-linux-android28-clang') }
+  return { ndk, clang: program(join(bin, 'clang')) }
 }
