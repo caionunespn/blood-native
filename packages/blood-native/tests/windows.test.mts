@@ -39,6 +39,15 @@ test('Windows finds blood.exe on PATH', (t) => {
   assert.equal(findBlood(), blood)
 })
 
+test('Windows finds blood.exe in the home folder', (t) => {
+  const home = folder()
+  windows(t, { BLOOD: undefined, PATH: '', HOME: home, USERPROFILE: home })
+  const second = file(join(home, '.local/bin/blood.exe'))
+  assert.equal(findBlood(), second)
+  const first = file(join(home, '.blood/bin/blood.exe'))
+  assert.equal(findBlood(), first)
+})
+
 function answers(t: TestContext, root: string, stdout: string) {
   t.mock.method(childProcess, 'spawnSync', (command: string) => ({ status: command.startsWith(root) ? 0 : 1, stdout, stderr: '' }))
   syncBuiltinESMExports()

@@ -20,7 +20,8 @@ export function onPath(name) {
 }
 
 export function findBlood() {
-  const candidates = [process.env.BLOOD, onPath('blood'), join(homedir(), '.blood/bin/blood'), join(homedir(), '.local/bin/blood')]
+  const homes = ['.blood/bin/blood', '.local/bin/blood'].map((path) => program(join(homedir(), path)))
+  const candidates = [process.env.BLOOD, onPath('blood'), ...homes]
   const blood = candidates.find((path) => path && existsSync(path))
   if (!blood) throw new Error('Blood is not installed. Install it from https://blood-lang.org, then run this again.')
   return blood
