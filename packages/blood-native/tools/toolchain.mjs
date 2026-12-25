@@ -8,10 +8,11 @@ import { fileURLToPath } from 'node:url'
 export const TESTED_BLOOD = '0.0.23'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
+const program = (path) => (process.platform === 'win32' ? `${path}.exe` : path)
 
 function onPathAll(name) {
   const folders = (process.env.PATH ?? '').split(delimiter).filter((folder) => folder && !/node_modules/.test(folder))
-  return folders.map((folder) => join(folder, name)).filter((path) => existsSync(path))
+  return folders.map((folder) => join(folder, program(name))).filter((path) => existsSync(path))
 }
 
 export function onPath(name) {
@@ -49,7 +50,7 @@ function javaVersion(java) {
 }
 
 export function findJdk() {
-  const candidates = [process.env.JAVA_HOME && join(process.env.JAVA_HOME, 'bin/java'), ...onPathAll('java')]
+  const candidates = [process.env.JAVA_HOME && program(join(process.env.JAVA_HOME, 'bin/java')), ...onPathAll('java')]
   return candidates.find((java) => java && existsSync(java) && javaVersion(java)) ?? null
 }
 
@@ -91,7 +92,7 @@ export function findWasmTools() {
     ['/usr/local/opt/llvm/bin/clang', onPath('wasm-ld') ?? '/usr/local/opt/lld/bin/wasm-ld'],
     [onPath('clang'), onPath('wasm-ld')],
   ]
-  if (ndk && ndkBin(ndk)) pairs.push([join(ndkBin(ndk), 'clang'), join(ndkBin(ndk), 'wasm-ld')])
+  if (ndk && ndkBin(ndk)) pairs.push([program(join(ndkBin(ndk), 'clang')), program(join(ndkBin(ndk), 'wasm-ld'))])
   for (const [clang, linker] of pairs) {
     if (clang && linker && existsSync(clang) && existsSync(linker) && targetsWasm(clang)) return { clang, linker }
   }
