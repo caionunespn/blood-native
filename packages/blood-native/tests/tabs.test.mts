@@ -12,6 +12,8 @@ const pick = async (selectedScreenKey: string, provenance: number, actionOrigin 
 }
 
 test('a tab gets its picture as one object and its open page', async () => {
+  await app.until(() => app.says('Explore demos'))
+  await app.tap('Explore demos')
   await app.until(() => app.says('TABS'))
   await app.tap('TABS')
   const [count, rows] = bar().children

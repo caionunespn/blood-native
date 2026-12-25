@@ -23,9 +23,9 @@ services.add('liquid', {
 })
 
 services.add('intro', {
-  load: async () => {
+  load: async (part) => {
     const { Asset } = require('expo-asset')
-    const clip = await Asset.fromModule(require('./assets/intro.mp4')).downloadAsync()
+    const clip = await Asset.fromModule(part === 'drip' ? require('./assets/drip.mp4') : require('./assets/intro.mp4')).downloadAsync()
     return [{ uri: clip.localUri || clip.uri }, false]
   },
 })

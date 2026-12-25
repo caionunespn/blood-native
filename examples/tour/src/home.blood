@@ -27,6 +27,7 @@ pub fn home(mut v: native.View<Msg>, look: Look) {
     }
 }
 
+pub const DRIP: str = "nav/home/cover/hero/drip"
 pub const FILM: str = "nav/home/cover/hero/film"
 
 pub fn cover(s: State, mut v: native.View<Msg>, look: Look) {
@@ -42,12 +43,28 @@ pub fn cover(s: State, mut v: native.View<Msg>, look: Look) {
     }
     v.col("cover", native.Style { flex: 1.0, background: pink, padding_top: v.env.top + 12.0, padding_bottom: v.env.bottom + 16.0 }) { v =>
         v.col("hero", native.Style { flex: 1.0, align: .Center, justify: .Center, gap: if compact { 4.0 } else { 16.0 } }) { v =>
-            if film && !s.intro.is_empty() {
+            if film && s.intro.is_empty() { return }
+            if film {
                 let width = v.env.width.min((v.env.height - v.env.top - v.env.bottom - 100.0) * 16.0 / 9.0)
-                v.native("film", "ExpoVideo", "{\"contentFit\":\"contain\",\"nativeControls\":false}", native.Style { width, height: width * 9.0 / 16.0, background: pink }) { v =>
-                    v.prop_object("player", "ExpoVideo", "VideoPlayer", s.intro)
-                    v.on_event("onFirstFrameRender") { move _ => .FilmReady }
-                    v.on_event("onMissing") { move _ => .Intro("missing") }
+                let frame = native.Style { width, height: width * 9.0 / 16.0, background: pink }
+                let props = "{\"contentFit\":\"contain\",\"nativeControls\":false}"
+                if s.started && !s.settled { v.after("hold", 4300.0, .Settle) }
+                if s.settled && s.drip.is_empty() {
+                    v.call("drip", "intro", "load", "[\"drip\"]") { move r => .Drip(if r.ok { r.body.clone() } else { "missing" }) }
+                }
+                if !s.dripping {
+                    v.native("film", "ExpoVideo", props, frame) { v =>
+                        v.prop_object("player", "ExpoVideo", "VideoPlayer", s.intro)
+                        v.on_event("onFirstFrameRender") { move _ => .FilmReady }
+                        v.on_event("onMissing") { move _ => .Intro("missing") }
+                    }
+                }
+                if !s.drip.is_empty() && s.drip != "missing" {
+                    v.native("drip", "ExpoVideo", props, native.Style { position: .Absolute, opacity: if s.dripping { 1.0 } else { 0.0 }, ..frame }) { v =>
+                        v.prop_object("player", "ExpoVideo", "VideoPlayer", s.drip)
+                        v.on_event("onFirstFrameRender") { move _ => .DripReady }
+                        v.on_event("onMissing") { move _ => .Intro("missing") }
+                    }
                 }
                 return
             }

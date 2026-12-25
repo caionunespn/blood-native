@@ -182,6 +182,8 @@ test "the tour opens on the mark and returns to a steady menu" {
     for platform in [native.Platform.Ios, .Android] {
         let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
         t.reply("fonts", 200, "")
+        assert !t.has("nav/home/cover/hero/mark")
+        t.reply("intro", 500, "")
         assert t.has("nav/home/cover/hero/mark")
         assert !t.has("nav/home/page")
         t.tap("nav/home/cover/start")
@@ -196,15 +198,23 @@ test "the tour opens on the mark and returns to a steady menu" {
     }
 }
 
-test "the opening film loops until the menu opens" {
+test "only the drop repeats after the title settles" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     t.reply("fonts", 200, "")
     t.reply("intro", 200, "[{\"uri\":\"file:///intro.mp4\"},false]")
     let film = "nav/home/cover/hero/film"
     assert t.prop(film, "player").contains("intro.mp4")
     t.view_event(film, "onFirstFrameRender", "{}")
-    assert t.screen.commands[0].ends_with("player.loop [true]")
-    assert t.screen.commands[1].ends_with("player.play []")
-    t.tap("nav/home/cover/start")
+    assert t.screen.commands[0].ends_with("player.play []")
+    t.wait(4600.0)
+    assert t.called("intro", "load").contains("drip")
+    t.reply("intro", 200, "[{\"uri\":\"file:///drip.mp4\"},false]")
+    let drip = "nav/home/cover/hero/drip"
+    assert t.prop(drip, "player").contains("drip.mp4")
+    t.view_event(drip, "onFirstFrameRender", "{}")
+    assert t.screen.commands[1].ends_with("player.loop [true]")
+    assert t.screen.commands[2].ends_with("player.play []")
     assert !t.has(film)
+    t.tap("nav/home/cover/start")
+    assert !t.has(drip)
 }

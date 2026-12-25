@@ -4,6 +4,10 @@ namespace app
 pub struct State {
     surface: str = ""
     phase: u64 = 0
+    started: bool = false
+    settled: bool = false
+    dripping: bool = false
+    drip: str = ""
     intro: str = ""
     entered: bool = false
     ready: bool = false
@@ -36,6 +40,9 @@ pub enum Msg {
     Ready
     Intro(str)
     FilmReady
+    Settle
+    Drip(str)
+    DripReady
     Enter
     Liquid(str)
     Navigate(str)
@@ -81,14 +88,23 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .Ready => { s.ready = true }
         .Intro(args) => { if !s.entered { s.intro = move args } }
         .FilmReady => {
-            cmds.view_call(FILM, "player.loop", "[true]")
+            s.started = true
             cmds.view_call(FILM, "player.play", "[]")
         }
+        .Settle => { s.settled = true }
+        .Drip(args) => { if !s.entered { s.drip = move args } }
+        .DripReady => {
+            s.dripping = true
+            cmds.view_call(DRIP, "player.loop", "[true]")
+            cmds.view_call(DRIP, "player.play", "[]")
+        }
         .Enter => {
+            s.drip = ""
             s.intro = ""
             s.entered = true
         }
         .Open(page) => {
+            s.drip = ""
             s.intro = ""
             s.entered = true
             s.phase = 0
@@ -138,7 +154,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         }
         .Leave => { s.left = cmds.time() }
         .Return => {
-            if !s.entered && !s.intro.is_empty() && s.intro != "missing" { cmds.send(.FilmReady) }
+            if !s.entered && s.dripping { cmds.send(.DripReady) } else if !s.entered && s.started && !s.settled { cmds.send(.FilmReady) }
             s.away = cmds.time() - s.left
             s.trips += 1
         }
