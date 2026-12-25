@@ -12,7 +12,7 @@ test "rewind and branch on the late reply" {
     t.tap("lab/star")
     t.tap("lab/time/next")
     assert t.text("lab/title") == "Today"
-    assert t.app.state.events.len() == 7
+    assert t.app.state.log.steps.len() == 7
 }
 
 test "any completion order keeps the latest story" {
@@ -49,5 +49,22 @@ test "interruptions and duplicate replies never displace the latest result" {
             n = n / 4
             assert t.text("lab/title") == "Today"
         }
+    }
+}
+
+test "the copied seven-step trace targets the active platform" {
+    let fixture = "{\"version\":1,\"steps\":[[\"tap\",\"lab/bug\"],[\"tap\",\"lab/start\"],[\"tap\",\"lab/star\"],[\"tap\",\"lab/refresh\"],[\"tap\",\"lab/latest\"],[\"tap\",\"lab/star\"],[\"tap\",\"lab/late\"]],\"require\":[\"lab/status\",\"Complete\"],\"expect\":[\"lab/title\",\"Today\"]}"
+    for platform in [native.Platform.Ios, native.Platform.Android, native.Platform.Web] {
+        let expected = match platform {
+            .Ios => fixture.clone()
+            .Android => fixture.replace("\"require\"", "\"platform\":\"Android\",\"require\"")
+            .Web => fixture.replace("\"require\"", "\"platform\":\"Web\",\"require\"")
+        }
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
+        t.tap("lab/demo")
+        t.tap("lab/copy")
+        assert t.called("clipboard", "copy") == "[${std.json.encode(expected)}]"
+        t.tap("lab/time/reset")
+        assert t.app.state.log.steps.is_empty()
     }
 }

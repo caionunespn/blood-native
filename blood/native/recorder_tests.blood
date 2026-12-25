@@ -1,0 +1,71 @@
+namespace native
+
+test "recorder rewinds, branches and exports only the active prefix" {
+    let r = Recorder {}
+    assert r.record(.Tap("page/one"))
+    assert r.record(.Wait(100))
+    r.rewind()
+    assert r.cursor == 1 && r.steps.len() == 2
+    let goal = TraceGoal { path: "page/title", text: "Today" }
+    assert r.trace(goal) == "{\"version\":1,\"steps\":[[\"tap\",\"page/one\"]],\"expect\":[\"page/title\",\"Today\"]}"
+    assert !r.record(.Tap("secret value"))
+    r.next()
+    assert r.cursor == 2
+    r.rewind()
+    assert r.record(.Back)
+    r.next()
+    assert r.cursor == 2 && r.steps.len() == 2
+    assert r.steps[1] is .Back
+    let restored = std.json.decode<Recorder>(std.json.encode(r)) catch { _ => Recorder {} }
+    assert restored == r
+}
+
+test "recorder enforces its cap before changing the future" {
+    let r = Recorder { limit: 1 }
+    assert r.record(.Leave)
+    assert !r.record(.ComeBack)
+    r.rewind()
+    r.rewind()
+    assert !r.record(.Wait(5001))
+    assert !r.record(.Tap(""))
+    assert !r.record(.Tap("field?name=Ann"))
+    r.next()
+    assert r.steps[0] is .Leave
+    r.rewind()
+    assert r.record(.Wait(5000))
+    assert r.steps[0] is .Wait
+    let full = Recorder { limit: 999 }
+    for _ in 0..64 { assert full.record(.Back) }
+    assert !full.record(.Settle)
+    assert full.steps.len() == 64
+}
+
+test "recorder rejects malformed assertions and validates restored state before export" {
+    let r = Recorder {}
+    let goal = TraceGoal { path: "label", text: "Hello" }
+    assert r.trace(TraceGoal { path: "field", text: "line\nbreak" }).is_empty()
+    assert r.trace(TraceGoal { path: "field", text: "hi", require_text: "missing path" }).is_empty()
+    assert r.trace(TraceGoal { path: "field", text: "hi", require_path: "bad path" }).is_empty()
+    r.cursor = 1
+    assert r.trace(goal).is_empty()
+    r.steps.push(.Tap("bad\"path"))
+    assert r.trace(goal).is_empty()
+}
+
+test "recorder exports gestures and lifecycle actions with escaped text" {
+    let r = Recorder {}
+    assert r.record(.Press("box"))
+    assert r.record(.Wait(55))
+    assert r.record(.Cancel("box"))
+    assert r.record(.Press("box"))
+    assert r.record(.Release("box"))
+    assert r.record(.Pull("feed"))
+    assert r.record(.OpenTab("tabs/1"))
+    assert r.record(.SwipeBack("page"))
+    assert r.record(.Leave)
+    assert r.record(.ComeBack)
+    assert r.record(.Back)
+    assert r.record(.Settle)
+    let goal = TraceGoal { path: "caption", text: "say \"hi\"", platform: .Android }
+    assert r.trace(goal) == "{\"version\":1,\"steps\":[[\"press\",\"box\"],[\"wait\",55],[\"cancel\",\"box\"],[\"press\",\"box\"],[\"release\",\"box\"],[\"pull\",\"feed\"],[\"open_tab\",\"tabs/1\"],[\"swipe_back\",\"page\"],[\"leave\"],[\"come_back\"],[\"back\"],[\"settle\"]],\"platform\":\"Android\",\"expect\":[\"caption\",\"say \\\"hi\\\"\"]}"
+}
