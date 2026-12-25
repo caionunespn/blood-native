@@ -2,6 +2,7 @@ namespace app
 
 @derive(Eq, std.Json)
 pub struct State {
+    surface: str = ""
     phase: u64 = 0
     ready: bool = false
     open: i64 = -1
@@ -31,6 +32,8 @@ pub struct State {
 @derive(Eq)
 pub enum Msg {
     Ready
+    Liquid(str)
+    Navigate(str)
     Open(i64)
     Close
     Motion(u64)
@@ -63,11 +66,13 @@ pub enum Msg {
     Loosen(f32)
 }
 
-pub const PAGES: [str; 12] = ["SPRINGS", "LISTS", "SHEETS", "STYLE", "SCREENS", "HAPTICS", "EVENTS", "VIDEO", "TABS", "FEED", "CARDS", "PULSE"]
+pub const PAGES: [str; 13] = ["SPRINGS", "LISTS", "SHEETS", "STYLE", "SCREENS", "HAPTICS", "EVENTS", "VIDEO", "TABS", "FEED", "CARDS", "PULSE", "LIQUID"]
 const TABS: i64 = 8
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
     match move msg {
+        .Navigate(request) => { cmds.call("liquid", "navigate", "[$request]") }
+        .Liquid(data) => { s.surface = move data }
         .Ready => { s.ready = true }
         .Open(page) => {
             s.phase = 0
@@ -77,7 +82,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.video_ready = false
             s.tab = 0
         }
-        .Close => { if s.depth > 1 && (s.open != TABS || s.tab == 2) { s.depth -= 1 } else { s.open = -1 } }
+        .Close => {
+            s.surface = ""
+            if s.depth > 1 && (s.open != TABS || s.tab == 2) { s.depth -= 1 } else { s.open = -1 }
+        }
         .Motion(i) => {
             s.motion = i
             s.up = !s.up
@@ -172,6 +180,7 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 7 => video(s, mut v, look)
                 8 => tabs(s, mut v, look)
                 9 => feed(s, mut v, look)
+                12 => liquid(s, mut v, look)
                 11 => pulse(s, mut v, look)
                 _ => cards(s, mut v, look)
             }

@@ -1,0 +1,17 @@
+namespace app
+
+test "liquid loads a local surface and falls back if the view is missing" {
+    for platform in [native.Platform.Ios, .Android] {
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
+        t.reply("fonts", 200, "")
+        t.open_link("tour://liquid")
+        t.reply("liquid", 200, "{\"newSource\":{\"html\":\"canvas\"}}")
+        assert t.prop("nav/page/page/surface", "newSource").contains("canvas")
+        t.view_event("nav/page/page/surface", "onShouldStartLoadWithRequest", "{\"url\":\"about:blank\",\"lockIdentifier\":1}")
+        assert t.called("liquid", "navigate").contains("about:blank")
+        t.view_event("nav/page/page/surface", "onMissing", "{}")
+        assert t.has("nav/page/page/missing")
+        t.back()
+        assert !t.has("nav/page/page")
+    }
+}
