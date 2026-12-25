@@ -141,6 +141,12 @@ v.row("card", native.Style { gap: 12.0, padding: 16.0, radius: 16.0, background:
 }
 ```
 
+People can't select a text, unless its style says `selectable: true`. Then holding a finger on it offers to copy, which suits an address, an order number or an error message. Leave it out in a view with `v.on_long_press`, because both wait for the same finger:
+
+```blood
+v.text("order", "Order 1042", native.Style { font_size: 15.0, selectable: true })
+```
+
 `v.env` holds the platform, the window size, dark mode, the font scale, the keyboard's height, `reduce_motion` and the safe edges (`top`, `right`, `bottom`, `left`). Add `v.env.top` yourself on a page without a navigation bar.
 
 ## Style

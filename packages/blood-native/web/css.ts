@@ -93,6 +93,12 @@ export function css(props: Props, text: boolean): Props {
           .map((g: Props) => `linear-gradient(${g.direction.value}deg, ${g.colorStops.map((s: Props) => color(s.color)).join(', ')})`)
           .join(', ')
         break
+      case 'selectable':
+        if (text && value) {
+          out.userSelect = 'text'
+          out.webkitUserSelect = 'text'
+        }
+        break
       case 'numberOfLines':
         if (text) {
           out.display = '-webkit-box'

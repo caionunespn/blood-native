@@ -124,6 +124,7 @@ pub struct Style {
     pub italic: bool = false
     pub line: Line = .None
     pub tabular: bool = false
+    pub selectable: bool = false
     pub text_align: TextAlign = .Auto
     pub dir: Dir = .Auto
     pub wrap: bool = false

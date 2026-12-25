@@ -172,3 +172,23 @@ test "a change is not animated when the phone asks for less motion" {
         assert t.screen.animations == if reduce_motion { 0 } else { 2 }
     }
 }
+
+priv fn draw_selectable(s: Count, mut v: View<CountMsg>) {
+    let selectable = s.n == 0
+    v.text("order", "Order 1042", Style { selectable })
+    v.text("plain", "Thank you", Style {})
+    v.button("add", "Add", .Add, Style { selectable })
+}
+
+test "a text can be selected until it says otherwise, and no other text can" {
+    for platform in [Platform.Ios, Platform.Android] {
+        let t = Test.open_in<Count, CountMsg>(Count {}, Env { platform }, draw_selectable, on_count)
+        assert t.prop("order", "selectable") == "true"
+        assert t.prop("plain", "selectable") == ""
+        assert t.prop("add", "selectable") == ""
+        assert t.prop("add/label", "selectable") == "true"
+        t.tap("add")
+        assert t.prop("order", "selectable") == ""
+        assert t.prop("add/label", "selectable") == ""
+    }
+}
