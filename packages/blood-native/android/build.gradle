@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'dev.bloodnative'
-version = '0.2.0'
+version = '0.2.1'
 
 def projectRoot = rootProject.projectDir.parentFile
 def libraries = new File(projectRoot, '.blood-native/android')
@@ -14,7 +14,7 @@ android {
   defaultConfig {
     minSdkVersion 28
     versionCode 1
-    versionName '0.2.0'
+    versionName '0.2.1'
   }
   sourceSets {
     main {

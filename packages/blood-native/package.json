@@ -1,6 +1,6 @@
 {
   "name": "blood-native",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Write iOS and Android apps in Blood. Real native views, built and run with Expo.",
   "license": "MIT",
   "main": "src/index.ts",

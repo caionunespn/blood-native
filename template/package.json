@@ -1,6 +1,6 @@
 {
   "name": "@blood-native/template",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A Blood app that draws real native views. Use with create-expo-app --template.",
   "license": "MIT",
   "main": "blood-native/entry",
@@ -13,7 +13,7 @@
     "doctor": "blood-native doctor"
   },
   "dependencies": {
-    "blood-native": "^0.2.0",
+    "blood-native": "^0.2.1",
     "expo": "~58.1.0",
     "expo-file-system": "~58.0.18",
     "expo-haptics": "~58.0.8",
