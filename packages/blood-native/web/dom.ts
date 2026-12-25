@@ -102,15 +102,14 @@ export class DomFabric {
   }
 
   refreshPictures(files: string[], version: number): void {
-    if (this.pictures?.version === version) return
+    if (this.pictures?.version === version && files.length === this.pictures.files.length && files.every((name, at) => name === this.pictures?.files[at])) return
     this.pictures = { files, version }
-    for (const element of this.root.querySelectorAll<HTMLElement>('.bn-image')) {
+    for (const element of this.root.querySelectorAll<HTMLElement>('*')) {
       const node = owner.get(element)
-      if (node && pictureName(node.props.source) !== undefined) this.paint(node, element, true)
-    }
-    for (const element of this.root.querySelectorAll<HTMLElement>('.bn-tabs')) {
-      const node = owner.get(element)
-      node?.children.forEach(({ props }, at) => {
+      if (!node) continue
+      if (node.family.view === 'Image' && pictureName(node.props.source) !== undefined) this.paint(node, element, true)
+      if (node.family.view !== 'RNSTabsHostIOS') continue
+      node.children.forEach(({ props }, at) => {
         if (pictureName(props.source) === undefined) return
         const icon = element.lastElementChild?.children[at]?.firstElementChild as HTMLElement | null
         if (icon) icon.style.maskImage = pictureSet(this.pictureSource(props.source))
@@ -349,8 +348,10 @@ export class DomFabric {
       const tinted = props.tintColor !== undefined
       const shown = family.shown?.props
       const previous = this.pictureSource(shown?.source)
-      if (refresh || uri !== previous?.[0]?.uri || tinted !== (shown?.tintColor !== undefined)) {
-        say(element, 'srcset', fit === 'center' || tinted ? '' : sharper(source))
+      const srcset = fit === 'center' || tinted ? '' : sharper(source)
+      const previousSet = shown?.resizeMode === 'center' || shown?.tintColor !== undefined ? '' : sharper(previous)
+      if (refresh || uri !== previous?.[0]?.uri || tinted !== (shown?.tintColor !== undefined) || srcset !== previousSet) {
+        say(element, 'srcset', srcset)
         say(element, 'src', tinted ? undefined : uri)
       }
       next.objectFit = fit === 'center' ? 'scale-down' : fit === 'stretch' ? 'fill' : fit

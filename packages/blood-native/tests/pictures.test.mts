@@ -21,8 +21,8 @@ class FakeElement {
     this.children = [child]
   }
   addEventListener() {}
-  querySelectorAll(selector: string) {
-    return this.children.filter((element) => element.className === selector.slice(1))
+  querySelectorAll(selector: string): FakeElement[] {
+    return this.children.flatMap((element) => [ ...(selector === '*' || element.className === selector.slice(1) ? [element] : []), ...element.querySelectorAll(selector) ])
   }
 }
 
@@ -80,4 +80,30 @@ test('a live picture updates its files and keeps the same mounted view', (t) => 
   dom.completeRoot(1, [remote])
   dom.refreshPictures(['my dog.png'], 5)
   assert.deepEqual(element.attrs, { src: 'https://example.com/photo.png' })
+})
+
+test('live pictures preserve direct URLs and explicit sources, including header pictures', (t) => {
+  const page = { document: { createElement: () => new FakeElement() }, addEventListener: () => {}, matchMedia: () => ({}) }
+  const before = Object.fromEntries(Object.keys(page).map((key) => [key, (globalThis as any)[key]]))
+  Object.assign(globalThis, page)
+  t.after(() => Object.assign(globalThis, before))
+  const root = new FakeElement()
+  const files = ['my dog.png']
+  const dom = new DomFabric(root as any, { top: 0, bottom: 0 }, { files, version: 1 })
+  const browser = new Browser(root as any, 0, 0, files)
+  const bundled = dom.createNode(1, 'Image', 1, { source: browser.asset('my dog.png') }, {})
+  dom.completeRoot(1, [bundled])
+  const element = root.children[0]
+  element.className = 'bn-part bn-right'
+  dom.refreshPictures(['my dog.png', 'my dog@2x.png'], 1)
+  assert.equal(element.attrs.srcset, 'assets/my%20dog.png?1 1x, assets/my%20dog%402x.png?1 2x')
+  dom.refreshPictures(['my dog.png'], 2)
+  assert.deepEqual(element.attrs, { src: 'assets/my%20dog.png?2' })
+  const sources = [{ uri: 'assets/my%20dog.png?rev=1', scale: 1 }, { uri: 'assets/custom.png?rev=1', scale: 2 }]
+  dom.completeRoot(1, [dom.cloneNodeWithNewProps(bundled, { source: sources })])
+  assert.deepEqual(element.attrs, { src: sources[0].uri, srcset: 'assets/my%20dog.png?rev=1 1x, assets/custom.png?rev=1 2x' })
+  dom.refreshPictures(['my dog.png', 'my dog@2x.png'], 3)
+  assert.deepEqual(element.attrs, { src: sources[0].uri, srcset: 'assets/my%20dog.png?rev=1 1x, assets/custom.png?rev=1 2x' })
+  dom.completeRoot(1, [dom.cloneNodeWithNewProps(bundled, { source: [{ uri: 'assets/my%20dog.png' }] })])
+  assert.deepEqual(element.attrs, { src: 'assets/my%20dog.png' })
 })

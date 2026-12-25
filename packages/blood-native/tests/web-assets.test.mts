@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as wait } from 'node:timers/promises'
-import { openProject, repository } from '../tools/project.mjs'
+import { assetFiles, openProject, repository, webAssetFiles } from '../tools/project.mjs'
 import { serveWeb } from '../tools/web.mjs'
 
 test('the web server follows pictures without compiling the app again', { timeout: 30000 }, async (t) => {
@@ -76,13 +76,54 @@ test('the web server follows pictures without compiling the app again', { timeou
   const edited = await pictures(['a.png'])
   assert.notEqual(edited, added)
   assert.equal(await (await fetch(url + '/assets/a.png')).text(), 'second')
+  writeFileSync(join(store, 'notes.txt'), 'not a picture')
+  await wait(200)
+  const current = (await (await fetch(url)).text()).match(/data-picture-version="(\d+)"/)![1]
+  assert.equal(Number(current), edited)
+  const reconnect = new AbortController()
+  const connection = (await fetch(url + '/events', { signal: reconnect.signal })).body!.getReader()
+  let initial = ''
+  while (!initial.includes('event: pictures\n') || !initial.endsWith('\n\n')) {
+    const chunk = await connection.read()
+    assert.ok(!chunk.done)
+    initial += decoder.decode(chunk.value)
+  }
+  reconnect.abort()
+  assert.deepEqual(JSON.parse(initial.split('\ndata: ')[1]), { files: ['a.png'], version: edited })
+  mkdirSync(join(root, 'app.json'))
+  writeFileSync(a, 'temporarily unreadable inventory')
+  await wait(200)
+  assert.throws(() => webAssetFiles(project))
+  assert.ok(logs.some((line) => /EISDIR/.test(line)))
+  const page = await fetch(url)
+  assert.equal(page.status, 200)
+  assert.match(await page.text(), new RegExp(`data-picture-version="${edited}"`))
+  rmSync(join(root, 'app.json'), { recursive: true })
+  writeFileSync(a, 'recovered')
+  const recovered = await pictures(['a.png'])
+  assert.notEqual(recovered, edited)
+  assert.equal(await (await fetch(url + '/assets/a.png')).text(), 'recovered')
   rmSync(store, { recursive: true })
   await pictures([])
   mkdirSync(store)
   writeFileSync(a, 'third')
   await pictures(['a.png'])
   assert.equal(await (await fetch(url + '/assets/a.png')).text(), 'third')
+  writeFileSync(join(store, 'my dog.png'), 'encoded name')
+  await pictures(['a.png', 'my dog.png'])
+  assert.equal(await (await fetch(url + '/assets/my%20dog.png?rev=1')).text(), 'encoded name')
   await wait(100)
-  assert.equal(logs.length, builds)
+  assert.equal(logs.filter(line => line.startsWith('built in ')).length, builds)
   assert.equal(statSync(binary).mtimeMs, builtAt)
+})
+
+test('an invalid asset directory is not an empty build inventory', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'blood-bad-pictures-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  writeFileSync(join(root, 'assets'), 'not a directory')
+  assert.throws(() => assetFiles({ root }), { code: 'ENOTDIR' })
+  assert.throws(() => webAssetFiles({ root }), { code: 'ENOTDIR' })
+  rmSync(join(root, 'assets'))
+  assert.deepEqual(assetFiles({ root }), [])
+  assert.deepEqual(webAssetFiles({ root }), [])
 })

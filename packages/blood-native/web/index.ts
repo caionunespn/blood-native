@@ -106,7 +106,7 @@ if (document.documentElement.dataset.live !== undefined) {
   events.onmessage = () => void start()
   events.addEventListener('pictures', (event) => {
     const { files, version } = JSON.parse(event.data)
-    pictures.splice(0, pictures.length, ...files)
     fabric.refreshPictures(files, version)
+    pictures.splice(0, pictures.length, ...files)
   })
 }
