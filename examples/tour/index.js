@@ -21,3 +21,11 @@ services.add('liquid', {
     return { newSource: { html }, javaScriptEnabled: true, scrollEnabled: false, bounces: false, opaque: false }
   },
 })
+
+services.add('intro', {
+  load: async () => {
+    const { Asset } = require('expo-asset')
+    const clip = await Asset.fromModule(require('./assets/intro.mp4')).downloadAsync()
+    return [{ uri: clip.localUri || clip.uri }, false]
+  },
+})

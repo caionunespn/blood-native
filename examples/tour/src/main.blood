@@ -4,6 +4,7 @@ namespace app
 pub struct State {
     surface: str = ""
     phase: u64 = 0
+    intro: str = ""
     entered: bool = false
     ready: bool = false
     open: i64 = -1
@@ -33,6 +34,8 @@ pub struct State {
 @derive(Eq)
 pub enum Msg {
     Ready
+    Intro(str)
+    FilmReady
     Enter
     Liquid(str)
     Navigate(str)
@@ -76,8 +79,17 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .Navigate(request) => { cmds.call("liquid", "navigate", "[$request]") }
         .Liquid(data) => { s.surface = move data }
         .Ready => { s.ready = true }
-        .Enter => { s.entered = true }
+        .Intro(args) => { if !s.entered { s.intro = move args } }
+        .FilmReady => {
+            cmds.view_call(FILM, "player.loop", "[true]")
+            cmds.view_call(FILM, "player.play", "[]")
+        }
+        .Enter => {
+            s.intro = ""
+            s.entered = true
+        }
         .Open(page) => {
+            s.intro = ""
             s.entered = true
             s.phase = 0
             s.open = page
@@ -126,6 +138,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         }
         .Leave => { s.left = cmds.time() }
         .Return => {
+            if !s.entered && !s.intro.is_empty() && s.intro != "missing" { cmds.send(.FilmReady) }
             s.away = cmds.time() - s.left
             s.trips += 1
         }
@@ -168,7 +181,7 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
     v.on_return(.Return)
     v.stack("nav") { v =>
         v.screen("home", native.Screen { header: false, background: look.paper }) { v =>
-            if s.entered { home(mut v, look) } else { cover(mut v, look) }
+            if s.entered { home(mut v, look) } else { cover(s, mut v, look) }
         }
         if s.open < 0 { return }
         let page = s.open.to_u64()

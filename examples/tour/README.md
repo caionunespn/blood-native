@@ -4,7 +4,7 @@ From the repository root, run `npm ci` with the pinned Blood compiler on your PA
 
 For a development preview, change to `examples/tour` and run `npm start -- --go --lan`. Use a compatible Expo Go installation on the same Wi-Fi network and follow [Expo’s device instructions](https://docs.expo.dev/get-started/start-developing/). The Video screen depends on a separate player and a remote clip.
 
-The first screen shows the Blood Native mark. Tap **Explore demos** to open the menu. A link such as `tour://liquid` opens its demo directly. Going back returns to the menu.
+The first screen loops the opening of the Blood Native launch film without audio. Reduce Motion and builds without Expo Video use the still mark. Tap **Explore demos** to open the menu. A link such as `tour://liquid` opens its demo directly. Going back returns to the menu.
 
 Open **Pulse**. Slowly slide up over the drop to open the iris. Slide down to reverse. Tap the artwork or Morph to move one pose forward with a selection haptic. Back out and reopen to reset. Enable Reduce Motion for discrete poses. Try Cards for a throw gesture, Sheets for native inputs, and Lists for a jump to row 5,000.
 

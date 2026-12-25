@@ -195,3 +195,16 @@ test "the tour opens on the mark and returns to a steady menu" {
         assert t.prop(name, "transform") == rest
     }
 }
+
+test "the opening film loops until the menu opens" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.reply("fonts", 200, "")
+    t.reply("intro", 200, "[{\"uri\":\"file:///intro.mp4\"},false]")
+    let film = "nav/home/cover/hero/film"
+    assert t.prop(film, "player").contains("intro.mp4")
+    t.view_event(film, "onFirstFrameRender", "{}")
+    assert t.screen.commands[0].ends_with("player.loop [true]")
+    assert t.screen.commands[1].ends_with("player.play []")
+    t.tap("nav/home/cover/start")
+    assert !t.has(film)
+}
