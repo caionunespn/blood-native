@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { openProject, repository, syncProject } from '../tools/project.mjs'
-import { readTrace, regression, replay } from '../tools/replay.mjs'
+import { explore, readTrace, regression, replay } from '../tools/replay.mjs'
 
 const root = join(repository, 'examples/replay')
 const file = join(root, 'late.json')
@@ -86,4 +86,79 @@ test "late reply" {
 `)
   const result = spawnSync(findBlood(), ['test'], { cwd, encoding: 'utf8' })
   assert.equal(result.status, 0, result.stdout + result.stderr)
+})
+
+test('limits trace input by bytes, including multibyte strings', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'bn-size-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const path = join(dir, 'trace.json')
+  const json = JSON.stringify({ ...trace, expect: ['lab/title', 'Çağrı'] })
+  const full = json.padEnd(json.length + 32768 - Buffer.byteLength(json))
+  writeFileSync(path, full)
+  assert.deepEqual(readTrace(path), JSON.parse(json))
+  writeFileSync(path, full + ' ')
+  assert.throws(() => readTrace(path), /32 KiB/)
+})
+
+test('distinct exports can be run together or selected by a stable name', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'bn-exports-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  cpSync(join(root, 'src'), join(cwd, 'src'), { recursive: true })
+  writeFileSync(join(cwd, 'package.json'), '{}')
+  const initial = { version: 1, steps: [], expect: ['lab/status', 'Ready'] }
+  const started = { ...initial, steps: [['tap', 'lab/start']], expect: ['lab/status', 'Started A'] }
+  const a = regression(initial)
+  const b = regression(started)
+  assert.equal(a, regression({ expect: initial.expect, steps: [], version: 1, platform: 'Ios' }))
+  assert.notEqual(a.split('\n')[2], b.split('\n')[2])
+  writeFileSync(join(cwd, 'src/a_tests.blood'), a)
+  writeFileSync(join(cwd, 'src/b_tests.blood'), b)
+  syncProject(openProject(cwd))
+  for (const [filter, count] of [['recorded mobile regression', 2], [a.split('"')[1], 1]] as const) {
+    const result = spawnSync(findBlood(), ['test', '--json', '-k', filter], { cwd, encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stdout + result.stderr)
+    assert.equal(JSON.parse(result.stdout.trim().split('\n').at(-1)!).passed, count)
+  }
+})
+
+test('exploration finds and reduces a late reply starting from a passing order', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'bn-order-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const input = join(cwd, 'order.json')
+  const out = join(cwd, 'late_tests.blood')
+  const steps = [...trace.steps]
+  steps[4] = trace.steps[6]
+  steps[6] = trace.steps[4]
+  writeFileSync(input, JSON.stringify({ ...trace, steps }))
+  const result = spawnSync(process.execPath, [cli, 'replay', input, '--project', root, '--explore', '6', '--prefix', '4', '--seed', '7', '--out', out], { encoding: 'utf8' })
+  assert.equal(result.status, 1, result.stderr)
+  assert.ok(result.stdout, result.stderr)
+  const report = JSON.parse(result.stdout)
+  assert.equal(report.status, 'failed')
+  assert.equal(report.exploration.seed, 7)
+  assert.ok(report.exploration.passed >= 1)
+  assert.equal(report.trace.steps.length, 5)
+  assert.match(report.mismatch, /Yesterday/)
+  assert.equal(readFileSync(out, 'utf8'), report.test)
+})
+
+test('seeded orders preserve setup, skip duplicates and count invalid cases separately', () => {
+  const sample = (seed: number, valid = false) => {
+    const orders: string[] = []
+    const result = explore(trace, (candidate: typeof trace) => {
+      assert.deepEqual(candidate.steps.slice(0, 2), trace.steps.slice(0, 2))
+      assert.deepEqual([...candidate.steps].sort(), [...trace.steps].sort())
+      orders.push(JSON.stringify(candidate.steps))
+      return { status: valid && orders.length === 2 ? 'passed' : 'invalid' }
+    }, { seed, limit: 8, prefix: 2 })
+    assert.equal(new Set(orders).size, 8)
+    assert.equal(result.outcome.status, valid ? 'passed' : 'invalid')
+    assert.equal(result.exploration.invalid, valid ? 7 : 8)
+    return orders
+  }
+  assert.deepEqual(sample(21), sample(21, true))
+  assert.notDeepEqual(sample(21), sample(22))
+  for (const config of [{ limit: 0 }, { limit: 65 }, { limit: 1, prefix: 8 }, { limit: 2, seed: 4294967296 }]) {
+    assert.throws(() => explore(trace, () => assert.fail('invalid search reached execution'), config), /Expected/)
+  }
 })
