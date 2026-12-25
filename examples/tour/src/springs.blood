@@ -20,10 +20,10 @@ pub fn springs(s: State, mut v: native.View<Msg>, look: Look) {
         }
         v.row("motions", native.Style { justify: .Between, margin_bottom: 18.0 }) { v =>
             for i in 0..NAMES.len() {
-                v.button("$i", NAMES[i], .Motion(i), native.Style { font: look.anton, font_size: 25.0, line_height: 34.0, color: if i == s.motion { look.blood } else { look.soft } })
+                action(mut v, look, "$i", NAMES[i], .Motion(i), native.Style { flex: 1.0, font: look.anton, font_size: 25.0, line_height: 34.0, color: if i == s.motion { look.blood } else { look.soft } })
             }
         }
-        v.button("jump", "Jump", .Jump, look.button())
+        action(mut v, look, "jump", "Jump", .Jump, look.button())
     }
 }
 

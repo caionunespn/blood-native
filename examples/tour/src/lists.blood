@@ -23,7 +23,7 @@ pub fn lists(mut v: native.View<Msg>, look: Look) {
 pub fn head(mut v: native.View<Msg>, look: Look, words: str, note: str) {
     v.col("head", native.Style { position: .Absolute, left: 0.0, right: 0.0, top: 0.0, height: HEAD, padding_x: 24.0, padding_top: 4.0, background: look.paper }) { v =>
         heading(mut v, look, words, note)
-        v.button("far", "ROW 5000", .Far, native.Style { position: .Absolute, right: 24.0, top: 52.0, font: look.anton, font_size: 25.0, line_height: 34.0, color: look.blood })
+        action(mut v, look, "far", "ROW 5000", .Far, native.Style { position: .Absolute, right: 24.0, width: 126.0, top: 40.0, font: look.anton, font_size: 25.0, line_height: 34.0, color: look.blood })
     }
 }
 

@@ -3,7 +3,7 @@ namespace app
 pub fn sheets(mut v: native.View<Msg>, look: Look) {
     v.col("page", PAGE) { v =>
         heading(mut v, look, "SHEETS", "The sheet, the field, the switches and the alert are the phone's own.")
-        v.button("open", "Open the sheet", .Sheet(true), native.Style { margin_top: 28.0, ..look.button() })
+        action(mut v, look, "open", "Open the sheet", .Sheet(true), native.Style { margin_top: 28.0, ..look.button() })
     }
 }
 
@@ -14,7 +14,7 @@ pub fn form(s: State, mut v: native.View<Msg>, look: Look) {
         v.field("name", s.name, native.Field { placeholder: "Your name", capitalize: .Words, return_key: .Done, tint: look.blood }, native.Style { height: 54.0, padding_x: 16.0, radius: 14.0, border_width: 2.0, border_color: if v.focused("name") { look.blood } else { look.soft.fade(0.4) }, font_size: 18.0, color: look.ink }) { move t => .Name(move t) }
         option(mut v, "loud", "Play sounds", s.loud, look) { on => .Loud(on) }
         option(mut v, "late", "Remind me tomorrow", s.late, look) { on => .Late(on) }
-        v.button("ask", "Ask the phone", .Ask, look.button())
+        action(mut v, look, "ask", "Ask the phone", .Ask, look.button())
     }
 }
 

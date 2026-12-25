@@ -7,7 +7,7 @@ pub fn screens(depth: u64, mut v: native.View<Msg>, look: Look) {
         v.col("stage", native.Style { flex: 1.0, align: .Center, justify: .Center }) { v =>
             v.text("depth", "$depth", native.Style { font: look.anton, font_size: 300.0, line_height: 380.0, color: look.blood })
         }
-        v.button("deeper", "Deeper", .Deeper, look.button())
+        action(mut v, look, "deeper", "Deeper", .Deeper, look.button())
     }
 }
 
@@ -18,7 +18,7 @@ pub fn haptics(mut v: native.View<Msg>, look: Look) {
         heading(mut v, look, "HAPTICS", "Hold the phone and tap a word.")
         v.col("kinds", native.Style { flex: 1.0, justify: .Evenly }) { v =>
             for kind in kinds {
-                v.button(kind.0, kind.0, .Buzz(kind.1), native.Style { font: look.anton, font_size: 58.0, line_height: 74.0, color: look.blood, align_self: .Start, press_scale: 0.94 })
+                action(mut v, look, kind.0, kind.0, .Buzz(kind.1), native.Style { font: look.anton, font_size: 58.0, line_height: 74.0, color: look.blood, align_self: .Start, press_scale: 0.94 })
             }
         }
     }

@@ -33,7 +33,7 @@ pub fn pulse(s: State, mut v: native.View<Msg>, look: Look) {
             }
         }
         v.text("form", FORMS[phase], native.Style { font: look.anton, font_size: 44.0, line_height: 58.0, color: look.ink, margin_bottom: 14.0 })
-        v.button("morph", "Morph", .Morph, look.button())
+        action(mut v, look, "morph", "Morph", .Morph, look.button())
     }
 }
 

@@ -3,6 +3,7 @@ namespace app
 pub fn opened() -> native.Test<State, Msg> {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     t.reply("fonts", 200, "")
+    t.tap("nav/home/cover/start")
     t
 }
 
@@ -128,6 +129,7 @@ test "a card can be thrown and the slider moved without a drag" {
 test "a thrown card leaves a tablet too" {
     let t = native.Test.open_in<State, Msg>(State {}, native.Env { width: 1024.0, height: 1366.0 }, draw, on)
     t.reply("fonts", 200, "")
+    t.tap("nav/home/cover/start")
     t.tap("nav/home/page/10")
     t.drag("nav/page/page/deck/card1", -90.0, 0.0, 80.0)
     t.settle()
@@ -174,4 +176,145 @@ test "scrolling pulse scrubs the forms in either direction and taps shift the se
     assert t.text("nav/page/page/form") == "WAVE"
     t.scroll_to(path, 0.0)
     assert t.text("nav/page/page/form") == "IRIS"
+}
+
+test "the tour opens on the mark and returns to a steady menu" {
+    for platform in [native.Platform.Ios, .Android] {
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
+        t.reply("fonts", 200, "")
+        assert !t.has("nav/home/cover/hero/mark")
+        t.reply("intro", 500, "")
+        assert t.has("nav/home/cover/hero/mark")
+        assert !t.has("nav/home/page")
+        t.tap("nav/home/cover/start")
+        let name = "nav/home/page/1/name"
+        let rest = t.prop(name, "transform")
+        t.tap("nav/home/page/1")
+        t.back()
+        assert t.has(name)
+        assert t.prop(name, "transform") == rest
+        t.settle()
+        assert t.prop(name, "transform") == rest
+    }
+}
+
+test "only the drop repeats after the title settles" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.reply("fonts", 200, "")
+    t.reply("intro", 200, "[{\"uri\":\"file:///intro.mp4\"},false]")
+    let film = "nav/home/cover/hero/film"
+    assert t.prop(film, "player").contains("intro.mp4")
+    t.view_event(film, "onFirstFrameRender", "{}")
+    assert t.screen.commands[0].ends_with("player.play []")
+    t.wait(4600.0)
+    assert t.called("intro", "load").contains("drip")
+    t.reply("intro", 200, "[{\"uri\":\"file:///drip.mp4\"},false]")
+    let drip = "nav/home/cover/hero/drip"
+    assert t.prop(drip, "player").contains("drip.mp4")
+    t.view_event(drip, "onFirstFrameRender", "{}")
+    assert t.screen.commands[1].ends_with("player.loop [true]")
+    assert t.screen.commands[2].ends_with("player.play []")
+    assert t.has(film)
+    t.tap("nav/home/cover/start")
+    assert !t.has(drip)
+    assert !t.has(film)
+}
+
+test "controls update a badge, share only on request and reset" {
+    for platform in [native.Platform.Ios, .Android] {
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform, dark: true }, draw, on)
+        t.reply("fonts", 200, "")
+        t.tap("nav/home/cover/start")
+        t.tap("nav/home/page/13")
+        let path = "nav/page/page"
+        t.type_text("$path/form/identity/name", "Ada")
+        t.tap("$path/form/group/types/AB-")
+        assert t.text("$path/badge/person") == "Ada"
+        assert t.text("$path/badge/type") == "AB-"
+        t.flip("$path/form/show/on", false)
+        assert !t.has("$path/badge/type")
+        t.tap("$path/actions/share")
+        assert t.called("share", "text").contains("Ada")
+        assert !t.called("share", "text").contains("AB-")
+        t.tap("$path/actions/reset")
+        assert t.text("$path/badge/person") == "Your name"
+        assert t.text("$path/badge/type") == "Blood type pending"
+    }
+}
+
+test "the numbered menu groups motion, native controls and more demos" {
+    let t = opened()
+    let path = "nav/home/page"
+    assert t.text("$path/group0/title") == "Motion & gestures"
+    assert t.text("$path/12/index") == "01."
+    assert t.prop("$path/12/name", "color") == t.prop("$path/11/name", "color")
+    assert t.text("$path/group4/title") == "Native controls"
+    assert t.text("$path/13/index") == "05."
+    assert t.text("$path/group9/title") == "More demos"
+    assert t.text("$path/7/index") == "14."
+}
+
+test "SwiftUI actions open demos and the picker sets the shared blood type" {
+    let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Ios }, draw, on)
+    t.reply("fonts", 200, "true")
+    let start = "nav/home/cover/start/button"
+    assert t.prop("$start/title", "text") == "Explore demos"
+    assert t.prop(start, "modifiers").contains("extraLarge")
+    t.view_event(start, "onButtonPress", "{}")
+    t.tap("nav/home/page/13")
+    let path = "nav/page/page"
+    let share = "$path/actions/share/button"
+    let reset = "$path/actions/reset/button"
+    assert t.prop("$share/title", "text") == "Share badge"
+    assert t.prop("$reset/title", "text") == "Reset"
+    assert t.prop("$share/title", "modifiers").contains("width")
+    assert t.prop("$share/title", "modifiers") == t.prop("$reset/title", "modifiers")
+    assert t.prop(share, "modifiers").contains("disabled")
+    t.type_text("$path/form/identity/name", "Ada")
+    assert !t.prop(share, "modifiers").contains("disabled")
+    assert t.prop("$path/form/group/types/picker/content/empty", "text") == "Choose"
+    t.view_event("$path/form/group/types/picker", "onSelectionChange", "{\"selection\":\"O+\"}")
+    assert t.text("$path/badge/type") == "O+"
+    t.view_event("$path/actions/share/button", "onButtonPress", "{}")
+    assert t.called("share", "text").contains("Ada · O+")
+    t.view_event(reset, "onButtonPress", "{}")
+    assert t.prop(share, "modifiers").contains("disabled")
+    assert t.text("$path/badge/type") == "Blood type pending"
+}
+
+test "camera requires consent, flips and releases on back" {
+    for platform in [native.Platform.Ios, .Android] {
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
+        t.reply("fonts", 200, "")
+        t.tap("nav/home/cover/start")
+        t.tap("nav/home/page/14")
+        let path = "nav/page/page"
+        assert !t.has("$path/preview")
+        t.reply("ExpoCamera", 200, "{\"granted\":false}")
+        assert !t.has("$path/retry")
+        assert !t.has("$path/preview")
+        t.tap("$path/settings")
+        assert t.called("cameraSettings", "open") == "[]"
+        t.leave()
+        t.come_back()
+        assert t.called("ExpoCamera", "getCameraPermissionsAsync") == "[]"
+        t.reply("ExpoCamera", 200, "{\"granted\":true,\"status\":\"granted\"}")
+        assert t.prop("$path/preview", "facing") == "back"
+        t.tap("$path/flip")
+        assert t.prop("$path/preview", "facing") == "front"
+        t.leave()
+        assert !t.has("$path/preview")
+        t.come_back()
+        t.reply("ExpoCamera", 200, "{\"granted\":true}")
+        assert t.prop("$path/preview", "facing") == "back"
+        t.back()
+        assert !t.has("$path/preview")
+        t.tap("nav/home/page/14")
+        assert !t.has("$path/preview")
+        t.reply("ExpoCamera", 200, "{\"granted\":true}")
+        t.view_event("$path/preview", "onMountError", "{}")
+        assert !t.has("$path/preview")
+        assert t.has("$path/retry")
+        assert t.has("$path/settings")
+    }
 }
