@@ -62,6 +62,8 @@ pub struct Runtime<S, Msg> {
     timers: Vec<Timer<Msg>> = []
     asks: Vec<Ask<Msg>> = []
     pending: Vec<Cmd<Msg>> = []
+    tested: bool = false
+    paths: Vec<str> = []
     flips: Vec<(u32, bool)> = []
     pulls: Vec<u32> = []
     heights: Vec<BarHeight> = []
@@ -240,9 +242,10 @@ fn Runtime.dispatch<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runti
     let turns: u32 = 0
     while !queue.is_empty() && turns < 1000 {
         turns += 1
-        let cmds = Cmds<Msg> { now: r.now, offset: r.offset }
+        let cmds = Cmds<Msg> { now: r.now, offset: r.offset, tested: r.tested }
         for m in move queue { on(mut r.state, move m, mut cmds) }
         queue = []
+        for path in move cmds.paths { r.paths.push(move path) }
         for c in move cmds.list {
             match move c {
                 .Send { msg } => queue.push(move msg)

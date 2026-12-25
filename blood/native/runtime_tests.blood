@@ -172,3 +172,48 @@ test "a change is not animated when the phone asks for less motion" {
         assert t.screen.animations == if reduce_motion { 0 } else { 2 }
     }
 }
+
+@derive(Eq)
+enum SeekMsg { Open, Focus(str), Scroll(str), Row(str) }
+
+priv fn draw_seek(s: Count, mut v: View<SeekMsg>) {
+    v.scroll("page", Style {}) { v =>
+        if s.n > 0 { v.field("name", "", Field {}, Style {}) { move _ => .Open } }
+    }
+}
+
+priv fn on_seek(mut s: Count, move msg: SeekMsg, mut cmds: Cmds<SeekMsg>) {
+    match move msg {
+        .Open => {
+            s.n = 1
+            cmds.focus("page/name")
+        }
+        .Focus(path) => cmds.focus(path)
+        .Scroll(path) => cmds.scroll_to(path, 0.0)
+        .Row(path) => cmds.scroll_to_row(path, 3)
+    }
+}
+
+priv fn lost_after(move msg: SeekMsg) -> str {
+    let t = Test<Count, SeekMsg> { app: Runtime.new<Count, SeekMsg>(Count {}), draw: draw_seek, on: on_seek, screen: Mirror {} }
+    let w = Wire {}
+    w.word(EV_START)
+    Env {}.write(mut w)
+    t.step(w)
+    t.app.dispatch(move msg, on_seek)
+    t.step(Wire {})
+    t.lost.clone()
+}
+
+test "a command with a wrong path is found, and its path is named" {
+    let lost = "A command wants 'page/nmae', and no view has this path"
+    assert lost_after(.Focus("page/nmae")) == lost
+    assert lost_after(.Scroll("page/nmae")) == lost
+    assert lost_after(.Row("page/nmae")) == lost
+    assert lost_after(.Focus("page/name")) != ""
+    assert lost_after(.Scroll("page")) == ""
+}
+
+test "a command finds a field that is new in this step" {
+    assert lost_after(.Open) == ""
+}

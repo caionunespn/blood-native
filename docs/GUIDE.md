@@ -735,6 +735,8 @@ test "a long press asks before it removes" {
 }
 ```
 
+A command with a wrong path does nothing on the phone. In a test it fails, and the message has the path in it. That goes for `cmds.focus`, `cmds.scroll_to` and `cmds.scroll_to_row`. The path is looked up after drawing, so a field can be new.
+
 `Test.open_in` takes an `Env`, for dark mode, Android or a small phone.
 
 Maestro, Detox and Appium test the app on a phone and find a view by its id. `v.test_id` gives one to the view it is called in, and the browser preview writes it as `data-testid`:
