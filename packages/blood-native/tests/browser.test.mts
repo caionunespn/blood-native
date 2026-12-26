@@ -93,7 +93,7 @@ test('a module that is not here answers once', (t) => {
 
 test('the page runs index.js, so that modules of the app are there before it starts', async () => {
   const root = mkdtempSync(join(tmpdir(), 'blood-native-'))
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /src[/\\].*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   const about = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   writeFileSync(join(root, 'package.json'), JSON.stringify({ ...about, main: 'index.js' }))
   writeFileSync(join(root, 'index.js'), `import { services } from 'blood-native'\nimport "blood-native/entry"\n\nservices.add('dice', { roll: () => 4 })\n`)
