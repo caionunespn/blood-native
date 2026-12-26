@@ -48,8 +48,13 @@ export function nextTag(): number {
 }
 
 let shared: Fabric | null = null
+let reactEvents: EventHandler | null = null
 
 export type ShareEvents = (keep: (handler: EventHandler) => void) => void
+
+export function rememberEventHandler(handler: EventHandler): void {
+  reactEvents = handler
+}
 
 export function openFabric(share?: ShareEvents): Fabric {
   if (shared) return shared
@@ -60,9 +65,8 @@ export function openFabric(share?: ShareEvents): Fabric {
     const method = raw[name]
     if (typeof method === 'function') fabric[name] = method.bind(raw)
   }
-  let react: EventHandler | null = null
   share?.((handler) => {
-    react = handler
+    reactEvents = handler
   })
   const register = (raw.registerEventHandler as (handler: EventHandler) => void).bind(raw)
   register((handle, type, event) => {
@@ -70,7 +74,7 @@ export function openFabric(share?: ShareEvents): Fabric {
       if (handle instanceof Handle) {
         if (handle.alive) handle.receive(handle.slot, type, event)
       } else {
-        react?.(handle, type, event)
+        reactEvents?.(handle, type, event)
       }
     } catch (error) {
       console.error(error)
