@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Blood Tour",
+    "name": "Blood Native Demo",
     "slug": "blood-native",
     "version": "1.0.0",
     "orientation": "default",
@@ -8,6 +8,7 @@
     "backgroundColor": "#000000",
     "scheme": "tour",
     "ios": {
+      "infoPlist": { "CFBundleDisplayName": "Blood Native" },
       "bundleIdentifier": "dev.erkamyaman.bloodnative.tour",
       "supportsTablet": true
     },
