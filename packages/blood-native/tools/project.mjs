@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { TESTED_BLOOD } from './toolchain.mjs'
 
@@ -91,7 +91,7 @@ export function syncProject(project) {
   const state = /((?:@[^\n]*\n\s*)*)pub struct State\b/.exec(source)?.[1] ?? ''
   const keeps = /\bJson\b/.test(state) || new RegExp(`impl\\s+std\\.Json\\s+for\\s+(${name}\\.)?State\\b`).test(source)
   const starts = /^[ \t]*(?:@\w+(?:\([^\r\n)]*\))?[ \t]+)*pub\s+fn\s+init\s*\(\s*\)/m.test(source)
-  write(join(work, 'host/package.blood'), hostPackage(name, relative(join(work, 'host'), app)))
+  write(join(work, 'host/package.blood'), hostPackage(name, relative(join(work, 'host'), app).replaceAll(sep, '/')))
   const hash = sourceHash(project, hostSource(name, keeps, starts, ''))
   write(join(work, 'host/host.blood'), hostSource(name, keeps, starts, hash))
   write(join(work, '.gitignore'), '*\n')

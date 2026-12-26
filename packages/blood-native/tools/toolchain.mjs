@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url'
 export const TESTED_BLOOD = '0.0.23'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
-const program = (path) => (process.platform === 'win32' ? `${path}.exe` : path)
+const onWindows = () => process.platform === 'win32'
+const program = (path) => (onWindows() ? `${path}.exe` : path)
 
 function onPathAll(name) {
   const folders = (process.env.PATH ?? '').split(delimiter).filter((folder) => folder && !/node_modules/.test(folder))
@@ -107,7 +108,7 @@ export function wasmEnvironment() {
   return {
     ...process.env,
     BLOOD_NATIVE_CLANG: clang,
-    BLOOD_CC: join(here, 'wasm-cc.sh'),
+    BLOOD_CC: onWindows() ? clang : join(here, 'wasm-cc.sh'),
     BLOOD_WASM_LD: linker,
     BLOOD_CPU: '-mno-simd128',
   }
