@@ -246,7 +246,6 @@ A field shows what is in the state. To limit or change what people type, change 
 - `autocorrect: false` turns the phone's corrections off, for a user name or a code.
 - `tint` is the color of the cursor and of selected text.
 - `keep_focus` leaves the keyboard open after the return key, to add one thing after another.
-
 - `purpose` says what the field is for, so the phone can offer a saved password or the code from a text message. It is `.Username`, `.Password`, `.NewPassword`, `.Email` or `.OneTimeCode`.
 
 A page to sign in:
