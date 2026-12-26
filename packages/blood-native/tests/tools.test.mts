@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { execFile, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import fs, { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { createServer, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as wait } from 'node:timers/promises'
 import { promisify } from 'node:util'
@@ -79,6 +80,48 @@ test('new writes an app with its own names', () => {
   assert.ok(existsSync(join(root, 'src/main.blood')))
   assert.ok(!existsSync(join(root, 'LICENSE')))
   assert.throws(() => createApp(root, { install: false, say() {} }), /is not empty/)
+})
+
+test('new packs into the app when npm is set to pack elsewhere', (t) => {
+  const elsewhere = folder()
+  const saved = process.env.NPM_CONFIG_PACK_DESTINATION
+  process.env.NPM_CONFIG_PACK_DESTINATION = elsewhere
+  t.after(() => {
+    if (saved === undefined) delete process.env.NPM_CONFIG_PACK_DESTINATION
+    else process.env.NPM_CONFIG_PACK_DESTINATION = saved
+  })
+  const root = join(folder(), 'todo')
+  createApp(root, { install: false, say() {} })
+  const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  assert.ok(existsSync(join(root, dependencies['blood-native'].replace('file:', ''))))
+  assert.deepEqual(readdirSync(elsewhere), [])
+})
+
+test('new on Windows starts the npm it found through a relative folder on PATH', (t) => {
+  const start = folder()
+  mkdirSync(join(start, 'tools/node_modules/npm/bin'), { recursive: true })
+  writeFileSync(join(start, 'tools/node_modules/npm/bin/npm-cli.js'), "console.log('packed.tgz')\n")
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+  const { PATH } = process.env
+  const cwd = process.cwd()
+  const besideNode = join(dirname(process.execPath), 'node_modules')
+  const exists = fs.existsSync
+  t.mock.method(fs, 'existsSync', (path: string) => !path.startsWith(besideNode) && exists(path))
+  syncBuiltinESMExports()
+  t.after(() => {
+    t.mock.restoreAll()
+    syncBuiltinESMExports()
+    Object.defineProperty(process, 'platform', platform)
+    process.env.PATH = PATH
+    process.chdir(cwd)
+  })
+  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+  process.env.PATH = 'tools'
+  process.chdir(start)
+  const root = join(folder(), 'todo')
+  createApp(root, { install: false, say() {} })
+  const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  assert.equal(dependencies['blood-native'], 'file:vendor/packed.tgz')
 })
 
 test('new writes ids that both systems allow', () => {
