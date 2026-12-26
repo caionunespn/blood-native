@@ -342,6 +342,7 @@ priv fn draw_offsets(s: Long, mut v: View<Move>) {
     v.strip("cards", Style {}, ScrollOptions {}) { v => v.text("card", "Card", Style { width: 1200.0 }) }
     v.scroll("page", Style {}) { v => v.text("story", "Story", Style { height: 2400.0 }) }
     v.list("rows", s.count, 50.0, Style {}) { v, i => v.text("t", "$i", Style {}) }
+    v.list("other", s.count, 50.0, Style {}) { v, i => v.text("t", "$i", Style {}) }
     v.button("slide", "Slide", .Slide, Style {})
     v.button("jump", "Jump", .Jump, Style {})
     v.button("append", "Append", .Append, Style {})
@@ -353,6 +354,7 @@ priv fn on_offsets(mut s: Long, move msg: Move, mut cmds: Cmds<Move>) {
         .Append => {
             s.count += 20
             cmds.jump_to("rows", 9800.0)
+            cmds.jump_to("other", 9900.0)
         }
         .Jump => {
             cmds.jump_to("cards", 80.0)
@@ -383,11 +385,24 @@ test "an instant jump waits for appended rows on Android" {
     for platform in [Platform.Ios, .Android] {
         let t = Test.open_in<Long, Move>(Long { count: 200 }, Env { platform }, draw_offsets, on_offsets)
         t.tap("append")
-        assert t.screen.commands.len() == if platform is .Android { 0 } else { 1 }
+        assert t.screen.commands.len() == if platform is .Android { 0 } else { 2 }
         t.settle()
-        assert t.screen.commands.len() == 1
+        assert t.screen.commands.len() == 2
         assert t.screen.commands[0].ends_with("scrollTo [0.0,9800.0,false]")
+        assert t.screen.commands[1].ends_with("scrollTo [0.0,9900.0,false]")
     }
+}
+
+test "a drag cancels only the dragged list's pending jump" {
+    let t = Test.open_in<Long, Move>(Long { count: 200 }, Env { platform: .Android }, draw_offsets, on_offsets)
+    let other = t.slot("other")
+    t.scroll_to("rows", 9100.0)
+    t.tap("append")
+    assert t.screen.commands.is_empty()
+    t.numbers(t.slot("rows"), E_SCROLL_BEGIN_DRAG, [])
+    t.settle()
+    assert t.screen.commands.len() == 1
+    assert t.screen.commands[0] == "$other scrollTo [0.0,9900.0,false]"
 }
 
 test "a jump that is left halfway draws the rows on the screen" {

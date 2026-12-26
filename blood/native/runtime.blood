@@ -563,9 +563,11 @@ priv fn Runtime.scrolled<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: 
 priv fn Runtime.dragged<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>, slot: u32) {
     let at = r.view.tree.find_slot(slot)
     if at == NONE { return }
-    let i = r.view.scroll_at(r.view.tree.nodes[at.to_u64()].id)
+    let dragged = r.view.tree.nodes[at.to_u64()].id
+    let i = r.view.scroll_at(dragged)
     if i == r.view.scrolls.len() || !r.view.scrolls[i].jump.on { return }
     r.view.scrolls[i].jump.on = false
+    r.pending.retain { c => if c is .ScrollTo { id, .. } { id != dragged } else { true } }
     r.dirty = true
 }
 
