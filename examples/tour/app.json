@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Blood Native",
+    "name": "Blood Tour",
     "slug": "blood-native",
     "version": "1.0.0",
     "orientation": "default",
@@ -26,7 +26,8 @@
         "microphonePermission": false,
         "recordAudioAndroid": false,
         "barcodeScannerEnabled": false
-      }]
+      }],
+      "expo-video"
     ],
     "icon": "./assets/icon.png"
   }
