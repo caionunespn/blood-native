@@ -81,6 +81,21 @@ test('new writes an app with its own names', () => {
   assert.throws(() => createApp(root, { install: false, say() {} }), /is not empty/)
 })
 
+test('new packs into the app when npm is set to pack elsewhere', (t) => {
+  const elsewhere = folder()
+  const saved = process.env.NPM_CONFIG_PACK_DESTINATION
+  process.env.NPM_CONFIG_PACK_DESTINATION = elsewhere
+  t.after(() => {
+    if (saved === undefined) delete process.env.NPM_CONFIG_PACK_DESTINATION
+    else process.env.NPM_CONFIG_PACK_DESTINATION = saved
+  })
+  const root = join(folder(), 'todo')
+  createApp(root, { install: false, say() {} })
+  const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  assert.ok(existsSync(join(root, dependencies['blood-native'].replace('file:', ''))))
+  assert.deepEqual(readdirSync(elsewhere), [])
+})
+
 test('new writes ids that both systems allow', () => {
   for (const [name, id] of [['2048', 'app2048'], ['switch', 'appswitch']]) {
     const root = join(folder(), name)
