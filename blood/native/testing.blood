@@ -191,6 +191,7 @@ pub struct Test<S, Msg> {
     rows: Vec<(Id, f32)> = []
     finger_x: f32 = 1.0
     finger_y: f32 = 1.0
+    lost: str = ""
     pub now: i64 = 1_767_258_000_000
 }
 
@@ -236,6 +237,8 @@ pub fn Test.feed<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, 
     let same = t.same_key()
     if same.len() > 0 { let _ = dbg(same.clone()) }
     assert same == ""
+    if t.lost.len() > 0 { let _ = dbg(t.lost.clone()) }
+    assert t.lost == ""
     if t.app.view.problem.len() > 0 { let _ = dbg(t.app.view.problem.clone()) }
     assert t.app.view.problem == ""
 }
@@ -245,7 +248,9 @@ pub fn Test.step<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, 
     let header: Vec<u32> = [(t.now & 0xFFFF_FFFF).to_u32(), (t.now >> 32).to_u32(), 0]
     for word in header { push_word(mut bytes, word) }
     for word in input.words { push_word(mut bytes, word) }
+    t.app.tested = true
     t.app.step(bytes.view_of(), t.draw, t.on)
+    if t.app.lost.len() > 0 { t.lost = "A command wants '${t.app.lost}', and no view has this path" }
     t.screen.run(t.app.out.words)
 }
 
