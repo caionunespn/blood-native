@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import childProcess from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -8,7 +10,24 @@ import { findJdk, jdkVersion } from '../tools/toolchain.mjs'
 
 const folder = () => mkdtempSync(join(tmpdir(), 'blood-native-doctor-'))
 
+const JAVA = process.platform === 'win32' ? 'java.exe' : 'java'
+
+const scripts = new Set<string>()
+
+function runScriptsWithSh() {
+  const { spawnSync, execFileSync } = childProcess
+  const git = execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim()
+  const sh = join(git, '../../../usr/bin/sh.exe')
+  const withSh = (run: Function) => (command: string, args: string[], options: object) =>
+    scripts.has(command) ? run(sh, [command, ...args], options) : run(command, args, options)
+  Object.assign(childProcess, { spawnSync: withSh(spawnSync), execFileSync: withSh(execFileSync) })
+  syncBuiltinESMExports()
+}
+
+if (process.platform === 'win32') runScriptsWithSh()
+
 const script = (path: string, body: string) => {
+  scripts.add(path)
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, `#!/bin/sh\n${body}\n`)
   chmodSync(path, 0o755)
@@ -32,7 +51,7 @@ const setEnv = (values: Record<string, string | undefined>) => {
 }
 
 const java = (root: string, folderName: string, version: string) => {
-  const path = join(root, folderName, 'bin/java')
+  const path = join(root, folderName, 'bin', JAVA)
   script(path, `if [ "$1" = "--version" ]; then\n  echo "${version}"\n  exit 0\nfi\necho "usage" >&2\nexit 1`)
   return path
 }
@@ -53,7 +72,7 @@ test('findJdk prefers JAVA_HOME over java on PATH', () => {
   const root = folder()
   const home = java(root, 'jdk', 'openjdk 21.0.1 2025-10-21')
   const path = join(root, 'bin')
-  script(join(path, 'java'), 'echo "openjdk 17.0.1"')
+  script(join(path, JAVA), 'echo "openjdk 17.0.1"')
   const restore = setEnv({ JAVA_HOME: join(root, 'jdk'), PATH: path })
   try {
     assert.equal(findJdk(), home)
@@ -65,7 +84,7 @@ test('findJdk prefers JAVA_HOME over java on PATH', () => {
 test('findJdk falls back to java on PATH', () => {
   const root = folder()
   const path = join(root, 'bin')
-  const bin = join(path, 'java')
+  const bin = join(path, JAVA)
   script(bin, 'echo "openjdk 17.0.1"')
   const restore = setEnv({ JAVA_HOME: undefined, PATH: path })
   try {
@@ -79,9 +98,9 @@ test('findJdk skips a non-runnable java earlier on PATH', () => {
   const root = folder()
   const first = join(root, 'first')
   mkdirSync(first)
-  writeFileSync(join(first, 'java'), 'not executable')
+  writeFileSync(join(first, JAVA), 'not executable')
   const second = join(root, 'second')
-  const bin = join(second, 'java')
+  const bin = join(second, JAVA)
   script(bin, 'echo "openjdk 17.0.1"')
   const restore = setEnv({ JAVA_HOME: undefined, PATH: `${first}${delimiter}${second}` })
   try {
@@ -94,7 +113,7 @@ test('findJdk skips a non-runnable java earlier on PATH', () => {
 test('findJdk reads a legacy java version from stderr', () => {
   const root = folder()
   const path = join(root, 'bin')
-  const bin = join(path, 'java')
+  const bin = join(path, JAVA)
   script(bin, `if [ "$1" = "-version" ]; then
   echo 'openjdk version "1.8.0_402"' >&2
   exit 0
@@ -111,7 +130,7 @@ exit 1`)
 test('findJdk skips a java stub that does not run', () => {
   const root = folder()
   const path = join(root, 'bin')
-  script(join(path, 'java'), 'echo "Unable to locate a Java Runtime." >&2\nexit 1')
+  script(join(path, JAVA), 'echo "Unable to locate a Java Runtime." >&2\nexit 1')
   const restore = setEnv({ JAVA_HOME: join(root, 'missing'), PATH: path })
   try {
     assert.equal(findJdk(), null)
@@ -148,7 +167,7 @@ test('doctor reports a JDK and does not fail without one', () => {
 test('jdkVersion skips diagnostic lines before the version', () => {
   const root = folder()
   const path = join(root, 'bin')
-  const bin = join(path, 'java')
+  const bin = join(path, JAVA)
   script(bin, `if [ "$1" = "--version" ]; then
   echo "Picked up JAVA_TOOL_OPTIONS: -Xmx1g"
   echo "Listening for transport dt_socket at address: 1234"
@@ -162,7 +181,7 @@ exit 1`)
 test('findJdk skips a java probe that hangs', () => {
   const root = folder()
   const path = join(root, 'bin')
-  script(join(path, 'java'), 'exec /bin/sleep 15')
+  script(join(path, JAVA), 'exec /bin/sleep 15')
   const restore = setEnv({ JAVA_HOME: undefined, PATH: path })
   const started = Date.now()
   try {
@@ -177,7 +196,7 @@ test('doctor treats a java probe failure as missing', () => {
   const root = folder()
   const tools = fakeTools(root)
   const home = join(root, 'jdk')
-  const path = join(home, 'bin/java')
+  const path = join(home, 'bin', JAVA)
   const state = join(root, 'probed')
   script(path, `if [ "$1" = "--version" ] && [ ! -f "${state}" ]; then
   : > "${state}"

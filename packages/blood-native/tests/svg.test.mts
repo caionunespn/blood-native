@@ -48,7 +48,7 @@ after(() => setTimeout(() => process.exit(), 300))
 
 test('host decodes SVG views and Fabric brush structs for iOS and Android', async () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /src\/.*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /src[/\\].*\.blood$/.test(path) })
   writeFileSync(join(root, 'src/main.blood'), SVG_APP)
   const project = openProject(root)
   const { hash } = syncProject(project)
