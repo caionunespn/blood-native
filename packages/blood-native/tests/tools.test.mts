@@ -54,7 +54,7 @@ test('help does not consume options following the option terminator', () => {
 
 test('test still forwards help and version flags to Blood', () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /template[/\\]src[/\\].*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   writeFileSync(join(root, 'test'), 'console.log(JSON.stringify(process.argv.slice(2)))')
   for (const flag of ['--help', '-h', '--version', '-v']) {
     for (const name of ['test', '-test', '--test']) {
@@ -96,7 +96,7 @@ test('new writes ids that both systems allow', () => {
 
 test('the hash follows the sources, not the tests', () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /template[/\\]src[/\\].*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   const project = openProject(root)
   const first = syncProject(project)
   assert.equal(first.keeps, true)
@@ -107,7 +107,7 @@ test('the hash follows the sources, not the tests', () => {
 
 test('two programs can build one app at the same time', { skip: process.platform === 'win32' && 'its programs are shell scripts' }, async () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /template[/\\]src[/\\].*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   const tool = (name: string, body: string) => {
     const path = join(root, name)
     writeFileSync(path, `#!/bin/sh\nfor out; do :; done\n${body}\n`, { mode: 0o755 })
@@ -146,7 +146,7 @@ test('a test that does not compile shows what the compiler says', () => {
 
 test('a wrong engine name is refused', () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /template[/\\]src[/\\].*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   writeFileSync(join(root, 'package.json'), JSON.stringify({ ...manifest, 'blood-native': { engine: 'wasm' } }))
   assert.throws(() => openProject(root), /auto, native or javascript/)
@@ -154,7 +154,7 @@ test('a wrong engine name is refused', () => {
 
 test('an app says which Blood it needs', () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /template[/\\]src[/\\].*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   const toolchain = () => {
     syncProject(openProject(root))
     return /toolchain: "([^"]+)"/.exec(readFileSync(join(root, 'workspace.blood'), 'utf8'))?.[1]
@@ -172,7 +172,7 @@ test('an app says which Blood it needs', () => {
 
 test('pictures go into the app, its icons do not', () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /template[/\\]src[/\\].*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   writeFileSync(join(root, 'assets/cat.png'), '')
   writeFileSync(join(root, 'assets/cat@2x.png'), '')
   assert.deepEqual(assetFiles(openProject(root)), ['cat.png'])
@@ -180,7 +180,7 @@ test('pictures go into the app, its icons do not', () => {
 
 test('sharper pictures go into the browser preview, next to the picture they belong to', async () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /template[/\\]src[/\\].*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   mkdirSync(join(root, 'assets/pets'))
   for (const name of ['cat.png', 'cat@2x.png', 'pets/dog.jpg', 'pets/dog@3x.jpg', 'icon@2x.png', 'lost@2x.png']) writeFileSync(join(root, 'assets', name), name)
   const wanted = ['cat.png', 'cat@2x.png', 'pets/dog.jpg', 'pets/dog@3x.jpg']

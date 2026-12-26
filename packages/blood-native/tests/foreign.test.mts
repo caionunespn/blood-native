@@ -130,7 +130,7 @@ const named = (view: string) => app.node((node: FakeNode) => node.view === view)
 
 before(async () => {
   const root = mkdtempSync(join(tmpdir(), 'blood-native-foreign-'))
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /template[/\\]src[/\\].*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   cpSync(join(root, 'assets/icon.png'), join(root, 'assets/pin.png'))
   writeFileSync(join(root, 'src/main.blood'), APP)
   const project = openProject(root)

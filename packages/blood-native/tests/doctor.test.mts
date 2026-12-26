@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import childProcess from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
@@ -14,21 +14,16 @@ const JAVA = process.platform === 'win32' ? 'java.exe' : 'java'
 
 const scripts = new Set<string>()
 
-function runScriptsWithNode() {
-  const { spawnSync, execFileSync } = childProcess
-  const withNode = (run: Function) => (command: string, args: string[], options: object) =>
-    scripts.has(command) ? run(process.execPath, [command, ...args], options) : run(command, args, options)
-  Object.assign(childProcess, { spawnSync: withNode(spawnSync), execFileSync: withNode(execFileSync) })
-  syncBuiltinESMExports()
-}
-
-if (process.platform === 'win32') runScriptsWithNode()
+const { spawnSync, execFileSync } = childProcess
+const withNode = (run: Function) => (command: string, args: string[], options: object) =>
+  scripts.has(command) ? run(process.execPath, [command, ...args], options) : run(command, args, options)
+Object.assign(childProcess, { spawnSync: withNode(spawnSync), execFileSync: withNode(execFileSync) })
+syncBuiltinESMExports()
 
 const script = (path: string, body: string) => {
   scripts.add(path)
   mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, `#!${process.execPath}\n${body}\n`)
-  chmodSync(path, 0o755)
+  writeFileSync(path, body)
 }
 
 const clean = (text: string) => text.replace(/\x1b\[\d+m/g, '')
