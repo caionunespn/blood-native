@@ -38,6 +38,7 @@ pub struct Field {
     pub max_length: u32 = 0
     pub tint: Color = Color { argb: 0 }
     pub purpose: Purpose = .None
+    pub clear_button: bool = false
 }
 
 pub fn View.field<Msg>(mut v: View<Msg>, key: str, value: str, f: Field, s: Style, send: |move str| -> Msg) {
@@ -94,6 +95,7 @@ pub fn View.field<Msg>(mut v: View<Msg>, key: str, value: str, f: Field, s: Styl
         if f.multiline { v.set_name(i, K_TEXT_ALIGN_VERTICAL, K_TOP) }
     } else {
         v.set_num(i, K_MOST_RECENT_EVENT_COUNT, 0.0)
+        if f.clear_button { v.set_name(i, K_CLEAR_BUTTON_MODE, S_WHILE_EDITING) }
     }
     if v.probing(id, P_TEXT) { v.reply = .Some(send(v.probe.text.clone())) }
 }

@@ -187,7 +187,6 @@ v.row("story", native.Style { padding: 16.0, press_opacity: 0.5 }) { v =>
 }
 ```
 
-`press_opacity`, `press_scale` and `press_background` apply while a finger is on the view, and `v.pressed()` tells you the same thing for anything else. `v.role` and `v.label` are what a screen reader says. A view that can be pressed is a button to it, unless you give it another role. `v.hint` says what a press does, and is read after the label.
 
 `v.checked` says if a checkbox is checked:
 
@@ -199,6 +198,7 @@ v.row("news", native.Style { padding: 16.0 }) { v =>
     v.text("title", if s.news { "News: on" } else { "News: off" }, native.Style {})
 }
 ```
+
 `press_area` lets a press start that many points outside of the view, on every side. The view looks the same and nothing around it moves, which suits a small cross. Here a view of 20 points reacts like one of 44:
 
 ```blood
@@ -277,6 +277,7 @@ A field shows what is in the state. To limit or change what people type, change 
 - `autocorrect: false` turns the phone's corrections off, for a user name or a code.
 - `tint` is the color of the cursor and of selected text.
 - `keep_focus` leaves the keyboard open after the return key, to add one thing after another.
+- `clear_button` shows a cross at the end while someone types. Pressing it empties the field and sends the empty text. Only iOS has it, and only for a field with one line.
 - `purpose` says what the field is for, so the phone can offer a saved password or the code from a text message. It is `.Username`, `.Password`, `.NewPassword`, `.Email` or `.OneTimeCode`.
 
 A page to sign in:

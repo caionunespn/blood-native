@@ -677,3 +677,21 @@ test "each phone gets its own word for what a field is for" {
         }
     }
 }
+
+priv fn draw_clear_button(s: Form, mut v: View<FormMsg>) {
+    v.field("search", s.name, Field { placeholder: "Search", keyboard: .Search, clear_button: !s.wifi }, Style {}) { move t => .Typed(move t) }
+    v.switch("plain", s.wifi, CLEAR) { on => .Wifi(on) }
+}
+
+test "a field shows a cross that empties it on iOS, and Android gets none" {
+    for (platform, cross) in [(Platform.Ios, "while-editing"), (Platform.Android, "")] {
+        let t = Test.open_in<Form, FormMsg>(Form { name: "ink" }, Env { platform }, draw_clear_button, on_form)
+        assert t.prop("search", "clearButtonMode") == cross
+        t.flip("plain", true)
+        assert t.prop("search", "clearButtonMode") == ""
+        t.flip("plain", false)
+        assert t.prop("search", "clearButtonMode") == cross
+        t.type_text("search", "")
+        assert t.app.state.name == ""
+    }
+}
