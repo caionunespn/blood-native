@@ -81,6 +81,15 @@ If you have another version of Blood, it downloads 0.0.23 the first time you bui
 
 To build your own copy of the app instead of using Expo Go, you also need Xcode or Android Studio: `npx expo run:ios` or `npx expo run:android`.
 
+### On Windows
+
+It works in PowerShell on 64-bit Windows 11, for the browser and for Android. iOS builds need a Mac. You need:
+
+- Blood 0.0.23, from [its installer for Windows](https://github.com/anomalyco/blood/blob/v0.0.23/docs/windows-bootstrap.md#install-it). There, Blood doesn't download another version by itself.
+- The NDK from Android Studio. Its clang compiles the app for the browser and for Android.
+- For `npx blood-native test`: [LLVM](https://github.com/llvm/llvm-project/releases), and the Visual Studio Build Tools with the C++ desktop workload and a Windows SDK. The clang of LLVM-MinGW can't link the tests. If you have both, put `C:\Program Files\LLVM\bin` first in `PATH`.
+- For `npx expo run:android`: a JDK. The build can fail because Windows limits a path to 260 characters. [Expo's guide](https://docs.expo.dev/troubleshooting/windows-long-paths/) says how to fix it.
+
 [Guide](docs/GUIDE.md) · [For coding agents](template/AGENTS.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ## An app
@@ -180,6 +189,8 @@ What was tried so far, on one Mac:
 | Expo Go | Simulator, iOS 27.2: a new app, Tour, Pint, hot reload | Emulator, Android 16: a new app, Tour, Pint, hot reload |
 | Release build | Simulator, iOS 27.2: Tour, Pint and News as machine code | Emulator, Android 16: Tour, Pint, News and Counter as machine code |
 | A real phone | Not tried yet | Not tried yet |
+
+On Windows 11, a new app was tried in Expo Go on an emulator with Android 17, with hot reload.
 
 In the Android release build of Pint, the compiled app with its logic, view tree, diff and springs is a library of 384 KB. The rest of the 30 MB is React Native, Expo and the JavaScript copy.
 

@@ -9,6 +9,7 @@ You need:
 - Node 22.18, 24.3 or newer.
 - [Blood](https://blood-lang.org) 0.0.23.
 - A clang that can write WebAssembly: `brew install llvm lld` on a Mac, `sudo apt-get install clang lld` on Ubuntu, or the NDK from Android Studio.
+- On Windows, also LLVM and the Visual Studio Build Tools. [The README](README.md#on-windows) says which parts.
 - `brew install binaryen`, if you want hot reload to be faster.
 - Xcode or Android Studio, only to build an app for a phone.
 

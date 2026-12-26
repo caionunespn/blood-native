@@ -25,6 +25,8 @@ If you have another version of Blood, it downloads 0.0.23 the first time you bui
 
 To build your own copy of the app instead of using Expo Go, you also need Xcode or Android Studio: `npx expo run:ios` or `npx expo run:android`.
 
+On Windows, [some things are different](https://github.com/erkamyaman/blood-native#on-windows).
+
 ## An app
 
 ```blood
