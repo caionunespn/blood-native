@@ -10,6 +10,7 @@ pub enum Cmd<Msg> {
     Call { module: str, method: str, args: str }
     Ask { title: str, message: str, choices: Vec<Choice<Msg>> }
     ViewCall { id: Id, name: str, args: str }
+    Look { path: str }
 }
 
 pub struct Choice<Msg> {
@@ -24,11 +25,10 @@ pub struct Cmds<Msg> {
     now: i64 = 0
     offset: i64 = 0
     tested: bool = false
-    paths: Vec<str> = []
 }
 
 priv fn Cmds.aim<Msg>(mut c: Cmds<Msg>, path: str) -> Id {
-    if c.tested { c.paths.push(path.clone()) }
+    if c.tested { c.list.push(.Look { path: path.clone() }) }
     Id.of(path)
 }
 
