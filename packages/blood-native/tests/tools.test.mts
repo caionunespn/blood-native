@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { execFile, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import fs, { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { createServer, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as wait } from 'node:timers/promises'
 import { promisify } from 'node:util'
@@ -54,7 +55,7 @@ test('help does not consume options following the option terminator', () => {
 
 test('test still forwards help and version flags to Blood', () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /src[/\\].*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   writeFileSync(join(root, 'test'), 'console.log(JSON.stringify(process.argv.slice(2)))')
   for (const flag of ['--help', '-h', '--version', '-v']) {
     for (const name of ['test', '-test', '--test']) {
@@ -81,6 +82,48 @@ test('new writes an app with its own names', () => {
   assert.throws(() => createApp(root, { install: false, say() {} }), /is not empty/)
 })
 
+test('new packs into the app when npm is set to pack elsewhere', (t) => {
+  const elsewhere = folder()
+  const saved = process.env.NPM_CONFIG_PACK_DESTINATION
+  process.env.NPM_CONFIG_PACK_DESTINATION = elsewhere
+  t.after(() => {
+    if (saved === undefined) delete process.env.NPM_CONFIG_PACK_DESTINATION
+    else process.env.NPM_CONFIG_PACK_DESTINATION = saved
+  })
+  const root = join(folder(), 'todo')
+  createApp(root, { install: false, say() {} })
+  const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  assert.ok(existsSync(join(root, dependencies['blood-native'].replace('file:', ''))))
+  assert.deepEqual(readdirSync(elsewhere), [])
+})
+
+test('new on Windows starts the npm it found through a relative folder on PATH', (t) => {
+  const start = folder()
+  mkdirSync(join(start, 'tools/node_modules/npm/bin'), { recursive: true })
+  writeFileSync(join(start, 'tools/node_modules/npm/bin/npm-cli.js'), "console.log('packed.tgz')\n")
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+  const { PATH } = process.env
+  const cwd = process.cwd()
+  const besideNode = join(dirname(process.execPath), 'node_modules')
+  const exists = fs.existsSync
+  t.mock.method(fs, 'existsSync', (path: string) => !path.startsWith(besideNode) && exists(path))
+  syncBuiltinESMExports()
+  t.after(() => {
+    t.mock.restoreAll()
+    syncBuiltinESMExports()
+    Object.defineProperty(process, 'platform', platform)
+    process.env.PATH = PATH
+    process.chdir(cwd)
+  })
+  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+  process.env.PATH = 'tools'
+  process.chdir(start)
+  const root = join(folder(), 'todo')
+  createApp(root, { install: false, say() {} })
+  const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  assert.equal(dependencies['blood-native'], 'file:vendor/packed.tgz')
+})
+
 test('new writes ids that both systems allow', () => {
   for (const [name, id] of [['2048', 'app2048'], ['switch', 'appswitch']]) {
     const root = join(folder(), name)
@@ -96,7 +139,7 @@ test('new writes ids that both systems allow', () => {
 
 test('the hash follows the sources, not the tests', () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /src\/.*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   const project = openProject(root)
   const first = syncProject(project)
   assert.equal(first.keeps, true)
@@ -105,9 +148,9 @@ test('the hash follows the sources, not the tests', () => {
   assert.notEqual(syncProject(project).hash, first.hash)
 })
 
-test('two programs can build one app at the same time', async () => {
+test('two programs can build one app at the same time', { skip: process.platform === 'win32' && 'its programs are shell scripts' }, async () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /src\/.*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   const tool = (name: string, body: string) => {
     const path = join(root, name)
     writeFileSync(path, `#!/bin/sh\nfor out; do :; done\n${body}\n`, { mode: 0o755 })
@@ -146,7 +189,7 @@ test('a test that does not compile shows what the compiler says', () => {
 
 test('a wrong engine name is refused', () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /src\/.*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   writeFileSync(join(root, 'package.json'), JSON.stringify({ ...manifest, 'blood-native': { engine: 'wasm' } }))
   assert.throws(() => openProject(root), /auto, native or javascript/)
@@ -154,7 +197,7 @@ test('a wrong engine name is refused', () => {
 
 test('an app says which Blood it needs', () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /src\/.*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   const toolchain = () => {
     syncProject(openProject(root))
     return /toolchain: "([^"]+)"/.exec(readFileSync(join(root, 'workspace.blood'), 'utf8'))?.[1]
@@ -172,7 +215,7 @@ test('an app says which Blood it needs', () => {
 
 test('pictures go into the app, its icons do not', () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /src\/.*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   writeFileSync(join(root, 'assets/cat.png'), '')
   writeFileSync(join(root, 'assets/cat@2x.png'), '')
   assert.deepEqual(assetFiles(openProject(root)), ['cat.png'])
@@ -180,7 +223,7 @@ test('pictures go into the app, its icons do not', () => {
 
 test('sharper pictures go into the browser preview, next to the picture they belong to', async () => {
   const root = folder()
-  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || /src[/\\].*\.blood$/.test(path) })
+  cpSync(join(repository, 'template'), root, { recursive: true, filter: (path) => !/\.blood(-native)?$/.test(path) || path.startsWith(join(repository, 'template/src')) })
   mkdirSync(join(root, 'assets/pets'))
   for (const name of ['cat.png', 'cat@2x.png', 'pets/dog.jpg', 'pets/dog@3x.jpg', 'icon@2x.png', 'lost@2x.png']) writeFileSync(join(root, 'assets', name), name)
   const wanted = ['cat.png', 'cat@2x.png', 'pets/dog.jpg', 'pets/dog@3x.jpg']

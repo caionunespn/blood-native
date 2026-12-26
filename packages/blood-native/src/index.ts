@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from 'expo'
 import { AppRegistry, Platform, TurboModuleRegistry } from 'react-native'
 import { getFabricUIManager } from 'blood-native/react-events'
+import './react-events-preload'
 import { CompiledEngine, NativeEngine, type CompiledApp, type Engine, type NativeApp } from './engine'
 import { openFabric } from './fabric'
 import { Host, type Root, type Stats } from './host'

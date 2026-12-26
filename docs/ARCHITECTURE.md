@@ -49,6 +49,7 @@ The same Blood sources are compiled in three ways, and all of them speak the wor
 ## Building
 
 - `metro.js` wraps the Metro config. It compiles `src/` when a `.blood` file is saved and writes `.blood-native/app.js`. Metro sees one changed module and sends it to the phone.
+- **React's event handler.** React registers its Fabric event handler once while it loads. `metro.js` lists `src/react-events-preload.ts` in `getModulesRunBeforeMainModule`, so the preload catches that registration before React starts, whether React or Blood Native loads first.
 - `app.plugin.js` is the Expo config plugin. It raises the minimum versions to iOS 17 and Android 9, because Blood's libraries need them. With `"engine": "native"` it also limits an Android build to `arm64-v8a`, the one processor the library is built for, because there is no JavaScript copy for the others.
 - On iOS a CocoaPods script phase builds the static library before the app is compiled. On Android a Gradle task does the same before the native libraries are merged.
 - `.blood-native/` in an app holds a copy of the library's Blood sources and a small generated package, `bn_host`, which exports the C functions. `workspace.blood` ties them to `src/`, so `blood check` and editors work.

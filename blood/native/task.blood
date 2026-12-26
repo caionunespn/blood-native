@@ -1,7 +1,12 @@
 namespace native
 
+priv const STORAGE_SCOPE: [u8; 1] = [255]
+
 fn View.task<Msg>(mut v: View<Msg>, key: str, kind: u32, sig: u64) -> u64 {
-    let id = v.id(key)
+    v.task_at(v.id(key), kind, sig)
+}
+
+priv fn View.task_at<Msg>(mut v: View<Msg>, id: Id, kind: u32, sig: u64) -> u64 {
     let parent = v.parent()
     v.tasks.push(Task { id, parent, sig, kind })
     v.tasks.len() - 1
@@ -21,14 +26,13 @@ pub fn View.every<Msg>(mut v: View<Msg>, key: str, ms: f32, move msg: Msg) {
 
 pub fn View.on_open<Msg>(mut v: View<Msg>, move msg: Msg) { v.after("on_open", 0.0, move msg) }
 
-pub fn View.call<Msg>(mut v: View<Msg>, key: str, module: str, method: str, args: str, send: |move Reply| -> Msg) { v.ask_module(key, TASK_CALL, module, method, args, send) }
+pub fn View.call<Msg>(mut v: View<Msg>, key: str, module: str, method: str, args: str, send: |move Reply| -> Msg) { v.ask_module(v.id(key), TASK_CALL, module, method, args, send) }
 
-pub fn View.listen<Msg>(mut v: View<Msg>, key: str, module: str, event: str, args: str, send: |move Reply| -> Msg) { v.ask_module(key, TASK_LISTEN, module, event, args, send) }
+pub fn View.listen<Msg>(mut v: View<Msg>, key: str, module: str, event: str, args: str, send: |move Reply| -> Msg) { v.ask_module(v.id(key), TASK_LISTEN, module, event, args, send) }
 
-priv fn View.ask_module<Msg>(mut v: View<Msg>, key: str, kind: u32, module: str, method: str, args: str, send: |move Reply| -> Msg) {
+priv fn View.ask_module<Msg>(mut v: View<Msg>, id: Id, kind: u32, module: str, method: str, args: str, send: |move Reply| -> Msg) {
     let sig = std.hash.fnv1a_from(std.hash.fnv1a_from(std.hash.fnv1a(module), method), args)
-    let i = v.task(key, kind, sig)
-    let id = v.tasks[i].id
+    let i = v.task_at(id, kind, sig)
     if v.probe.kind == P_NONE {
         v.tasks[i].module = module.clone()
         v.tasks[i].method = method.clone()
@@ -39,6 +43,15 @@ priv fn View.ask_module<Msg>(mut v: View<Msg>, key: str, kind: u32, module: str,
         let reply = Reply { ok: v.probe.flag, status: v.probe.status, body: v.probe.text.clone() }
         v.reply = .Some(send(move reply))
     }
+}
+
+pub fn View.load<Msg>(mut v: View<Msg>, name: str, send: |move Reply| -> Msg) {
+    let k = quoted(name)
+    let id = v.parent_id().child(STORAGE_SCOPE).child(name)
+    for task in v.tasks {
+        if task.id == id { id = id.child(STORAGE_SCOPE) }
+    }
+    v.ask_module(id, TASK_CALL, "storage", "load", "[$k]", send)
 }
 
 pub struct Request {

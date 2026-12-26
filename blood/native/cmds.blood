@@ -10,6 +10,7 @@ pub enum Cmd<Msg> {
     Call { module: str, method: str, args: str }
     Ask { title: str, message: str, choices: Vec<Choice<Msg>> }
     ViewCall { id: Id, name: str, args: str }
+    Look { path: str }
 }
 
 pub struct Choice<Msg> {
@@ -23,6 +24,12 @@ pub struct Cmds<Msg> {
     list: Vec<Cmd<Msg>> = []
     now: i64 = 0
     offset: i64 = 0
+    tested: bool = false
+}
+
+priv fn Cmds.aim<Msg>(mut c: Cmds<Msg>, path: str) -> Id {
+    if c.tested { c.list.push(.Look { path: path.clone() }) }
+    Id.of(path)
 }
 
 pub fn Cmds.time<Msg>(c: Cmds<Msg>) -> i64 { c.now }
@@ -33,16 +40,29 @@ pub fn Cmds.send<Msg>(mut c: Cmds<Msg>, move msg: Msg) { c.list.push(.Send { msg
 
 pub fn Cmds.after<Msg>(mut c: Cmds<Msg>, ms: f32, move msg: Msg) { c.list.push(.After { ms, msg: move msg }) }
 
-pub fn Cmds.focus<Msg>(mut c: Cmds<Msg>, path: str) { c.list.push(.Focus { id: Id.of(path) }) }
+pub fn Cmds.focus<Msg>(mut c: Cmds<Msg>, path: str) {
+    let id = c.aim(path)
+    c.list.push(.Focus { id })
+}
 
 pub fn Cmds.blur<Msg>(mut c: Cmds<Msg>) { c.list.push(.Blur) }
 
 pub fn Cmds.scroll_to<Msg>(mut c: Cmds<Msg>, path: str, y: f32) {
-    c.list.push(.ScrollTo { id: Id.of(path), x: 0.0, y, animated: true, row: 0 })
+    let id = c.aim(path)
+    c.list.push(.ScrollTo { id, x: 0.0, y, animated: true, row: 0 })
+}
+
+pub fn Cmds.slide_to<Msg>(mut c: Cmds<Msg>, path: str, x: f32) {
+    c.list.push(.ScrollTo { id: Id.of(path), x, y: 0.0, animated: true, row: 0 })
+}
+
+pub fn Cmds.jump_to<Msg>(mut c: Cmds<Msg>, path: str, offset: f32) {
+    c.list.push(.ScrollTo { id: Id.of(path), x: 0.0, y: offset, animated: false, row: 0 })
 }
 
 pub fn Cmds.scroll_to_row<Msg>(mut c: Cmds<Msg>, path: str, row: u64) {
-    c.list.push(.ScrollTo { id: Id.of(path), x: 0.0, y: 0.0, animated: true, row })
+    let id = c.aim(path)
+    c.list.push(.ScrollTo { id, x: 0.0, y: 0.0, animated: true, row })
 }
 
 pub fn Cmds.animate<Msg>(mut c: Cmds<Msg>) { c.list.push(.Animate { ms: 280.0, bouncy: false }) }
@@ -98,6 +118,11 @@ pub fn Cmds.save<Msg>(mut c: Cmds<Msg>, name: str, value: str) {
     let k = quoted(name)
     let v = quoted(value)
     c.call("storage", "set", "[$k,$v]")
+}
+
+pub fn Cmds.forget<Msg>(mut c: Cmds<Msg>, name: str) {
+    let k = quoted(name)
+    c.call("storage", "remove", "[$k]")
 }
 
 pub fn Cmds.ask<Msg>(mut c: Cmds<Msg>, title: str, message: str, move choices: Vec<Choice<Msg>>) {

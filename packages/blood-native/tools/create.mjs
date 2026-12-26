@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inRepository, repository } from './project.mjs'
 
@@ -26,13 +26,21 @@ function writeJson(path, value) {
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`)
 }
 
+function findNpm() {
+  if (process.platform !== 'win32') return ['npm']
+  const folders = [dirname(process.execPath), ...(process.env.PATH ?? '').split(delimiter).filter(Boolean)]
+  const cli = folders.map((folder) => resolve(folder, 'node_modules/npm/bin/npm-cli.js')).find((path) => existsSync(path))
+  if (!cli) throw new Error('npm was not found. Install Node from https://nodejs.org, then run this again.')
+  return [process.execPath, cli]
+}
+
 export function createApp(folder, { install, say }) {
   if (existsSync(folder) && readdirSync(folder).length) throw new Error(`${folder} is not empty.`)
   const slug = basename(folder).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-app'
   const id = idFrom(slug)
   cpSync(join(inRepository ? repository : own, 'template'), folder, {
     recursive: true,
-    filter: (path) => !/\/(LICENSE|node_modules|\.blood|\.blood-native|\.expo|workspace\.blood|package-lock\.json)$/.test(path),
+    filter: (path) => !/^(LICENSE|node_modules|\.blood|\.blood-native|\.expo|workspace\.blood|package-lock\.json)$/.test(basename(path)),
   })
   renameSync(join(folder, 'gitignore'), join(folder, '.gitignore'))
 
@@ -56,12 +64,14 @@ export function createApp(folder, { install, say }) {
 
   if (!install) return
   say('Installing packages...')
-  const { status } = spawnSync('npm', ['install', '--no-audit', '--no-fund'], { cwd: folder, stdio: 'inherit' })
+  const [npm, ...first] = findNpm()
+  const { status } = spawnSync(npm, [...first, 'install', '--no-audit', '--no-fund'], { cwd: folder, stdio: 'inherit' })
   if (status !== 0) throw new Error('npm install failed. Fix the message above, then run it again in the new folder.')
 }
 
 function packInto(folder) {
   mkdirSync(join(folder, 'vendor'), { recursive: true })
-  const packed = execFileSync('npm', ['pack', '--silent', '--pack-destination', join(folder, 'vendor')], { cwd: own, encoding: 'utf8' })
+  const [npm, ...first] = findNpm()
+  const packed = execFileSync(npm, [...first, 'pack', '--silent', '--pack-destination', join(folder, 'vendor')], { cwd: own, encoding: 'utf8' })
   return `file:vendor/${packed.trim().split('\n').pop()}`
 }

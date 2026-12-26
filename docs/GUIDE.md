@@ -10,6 +10,8 @@ You need only a little Blood to start: structs, enums, `match` and closures. `bl
 @derive(Eq, std.Json)
 pub struct State {
     name: str = ""
+    password: str = ""
+    code: str = ""
     news: bool = false
     busy: bool = false
     failed: bool = false
@@ -30,6 +32,8 @@ pub enum Place { People, News }
 pub enum Msg {
     Show(Place)
     Name(str)
+    Password(str)
+    Code(str)
     News(bool)
     Loaded(bool, str)
     Power(str)
@@ -141,6 +145,12 @@ v.row("card", native.Style { gap: 12.0, padding: 16.0, radius: 16.0, background:
 }
 ```
 
+People can't select a text, unless its style says `selectable: true`. Then holding a finger on it offers to copy, which suits an address, an order number or an error message. Leave it out in a view with `v.on_long_press`, because both wait for the same finger:
+
+```blood
+v.text("order", "Order 1042", native.Style { font_size: 15.0, selectable: true })
+```
+
 `v.env` holds the platform, the window size, dark mode, the font scale, the keyboard's height, `reduce_motion` and the safe edges (`top`, `right`, `bottom`, `left`). Add `v.env.top` yourself on a page without a navigation bar.
 
 ## Style
@@ -172,9 +182,34 @@ v.row("story", native.Style { padding: 16.0, press_opacity: 0.5 }) { v =>
     v.on_press(.Open(7))
     v.on_long_press(.Share(7))
     v.role(.Link)
+    v.hint("Opens the story")
     v.text("title", "Any view can be pressed", native.Style { font_size: 17.0 })
 }
 ```
+
+
+`v.checked` says if a checkbox is checked:
+
+```blood
+v.row("news", native.Style { padding: 16.0 }) { v =>
+    v.on_press(.News(!s.news))
+    v.role(.Checkbox)
+    v.checked(s.news)
+    v.text("title", if s.news { "News: on" } else { "News: off" }, native.Style {})
+}
+```
+
+`press_area` lets a press start that many points outside of the view, on every side. The view looks the same and nothing around it moves, which suits a small cross. Here a view of 20 points reacts like one of 44:
+
+```blood
+v.row("close", native.Style { width: 20.0, height: 20.0, press_area: 12.0 }) { v =>
+    v.on_press(.Close)
+    v.label("Close")
+    v.text("cross", "×", native.Style { font_size: 17.0 })
+}
+```
+
+Only count on the extra room inside the parent view. Where two views could take the finger, the one drawn later gets it.
 
 `press_opacity`, `press_scale` and `press_background` apply while a finger is on the view, and `v.pressed()` tells you the same thing for anything else. `v.role` and `v.label` are what a screen reader says. A view that can be pressed is a button to it, unless you give it another role.
 
@@ -242,9 +277,22 @@ A field shows what is in the state. To limit or change what people type, change 
 - `autocorrect: false` turns the phone's corrections off, for a user name or a code.
 - `tint` is the color of the cursor and of selected text.
 - `keep_focus` leaves the keyboard open after the return key, to add one thing after another.
+- `clear_button` shows a cross at the end while someone types. Pressing it empties the field and sends the empty text. Only iOS has it, and only for a field with one line.
+- `purpose` says what the field is for, so the phone can offer a saved password or the code from a text message. It is `.Username`, `.Password`, `.NewPassword`, `.Email` or `.OneTimeCode`.
+
+A page to sign in:
 
 ```blood
-v.field("password", s.name, native.Field { placeholder: "Password", secure: true, capitalize: .None, autocorrect: false }, native.Style { height: 52.0 }) { move t => .Name(move t) }
+let plain = native.Field { capitalize: .None, autocorrect: false }
+v.field("user", s.name, native.Field { placeholder: "User name", purpose: .Username, return_key: .Next, ..plain }, native.Style { height: 52.0 }) { move t => .Name(move t) }
+v.field("password", s.password, native.Field { placeholder: "Password", purpose: .Password, secure: true, return_key: .Go, ..plain }, native.Style { height: 52.0 }) { move t => .Password(move t) }
+v.on_submit(.Save)
+```
+
+And the field for a code from a text message:
+
+```blood
+v.field("code", s.code, native.Field { placeholder: "Code", keyboard: .Number, purpose: .OneTimeCode }, native.Style { height: 52.0 }) { move t => .Code(move t) }
 ```
 
 ## Pictures
@@ -256,7 +304,7 @@ v.image("photo", "https://example.com/photo.jpg", .Cover, native.Style { aspect:
 v.image("map", "asset:map.png", .Contain, native.Style { height: 120.0 })
 ```
 
-`asset:map.png` is the file `assets/map.png`. Add `map@2x.png` and `map@3x.png` next to it for sharper screens.
+`asset:map.png` is the file `assets/map.png`. Add `map@2x.png` and `map@3x.png` next to it for sharper screens. When using `npm run web`, adding or changing a picture in `assets/` updates the preview without compiling the app or restarting its state.
 
 `v.icon` shows a picture in one color: everything in it that isn't transparent gets that color. One file is then enough for an icon that is grey, red when it is chosen and white in dark mode. The picture fits like `.Contain`. In the browser, remote icons need a server that allows cross-origin requests because the browser uses the image as a CSS mask. Use a bundled asset if you cannot configure the server.
 
@@ -460,6 +508,8 @@ cmds.ask("Remove this person?", "You can't undo this.", [
     native.Choice<Msg> { label: "Remove", msg: .Remove, danger: true }
 ])
 ```
+
+`cmds.scroll_to(path, y)` glides to a vertical offset in a scroll view or a list. `cmds.slide_to("days", 128.0)` glides to the second card in the strip above. To go straight to a saved position, use `cmds.jump_to(path, offset)`. The offset counts from the left in a strip and from the top in a scroll view or a list.
 
 `cmds.send(.Hide)` sends another message, which `on` gets right after this one.
 
@@ -674,15 +724,17 @@ There are `native.SMOOTH`, `native.SNAPPY` and `native.BOUNCY`, or give your own
 
 ## Saving
 
-`cmds.save` keeps a text under a name, in a file in the app's own folder. `storage` reads it back:
+`cmds.save` keeps a text under a name, in a file in the app's own folder. `v.load` reads it back:
 
 ```blood
-if s.busy { v.call("load", "storage", "get", "[\"people\"]") { move r => .Found(r.ok, r.body.clone()) } }
+if s.busy { v.load("people") { move r => .Found(r.ok, r.body.clone()) } }
 ```
 
 ```blood
 cmds.save("people", std.json.encode(s.people))
 ```
+
+`v.load` reads a name once while that load stays in `draw`. It reads after the saves or removals from that step. `cmds.forget("people")` removes the text; loading a missing name answers with `ok` = `false` and status 404. An empty saved text is still a successful load. Loads of the same name under one parent view are distinguished by their order in draw; keep that order stable or give them distinct keyed parent views. A failed disk write leaves the in-memory change pending; repeating a forget can retry it.
 
 Saves are written to a second file before replacing the saved file. An interrupted replacement can be recovered on startup; malformed saved files are kept under a separate name. If reading the file fails, the host does not replace it with an empty save.
 
@@ -734,6 +786,8 @@ test "a long press asks before it removes" {
     assert t.app.state.people.len() == 0
 }
 ```
+
+A command with a wrong path does nothing on the phone. In a test it fails, and the message has the path in it. That goes for `cmds.focus`, `cmds.scroll_to` and `cmds.scroll_to_row`. The path is looked up after drawing, so a field can be new.
 
 `Test.open_in` takes an `Env`, for dark mode, Android or a small phone.
 

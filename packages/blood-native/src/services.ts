@@ -1,12 +1,14 @@
 import { requireOptionalNativeModule } from 'expo'
 import { Alert, Appearance, AppState, Linking, Platform, Share, StatusBar, Vibration } from 'react-native'
 import { Modules, text, type Method, type Module } from './modules'
+import { loadSaved } from './storage'
 
 const STORE = 'blood-native.json'
 
 class Store {
   private values: Record<string, string> | null = null
   private pending: ReturnType<typeof setTimeout> | null = null
+  private dirty = false
 
   constructor() {
     AppState.addEventListener('change', () => this.flush())
@@ -37,8 +39,8 @@ class Store {
 
   private open(): Record<string, string> {
     if (this.values) return this.values
-    this.values = this.read(this.file()) ?? this.read(this.file(`${STORE}.pending`)) ?? {}
-    return this.values
+    const values = this.read(this.file()) ?? this.read(this.file(`${STORE}.pending`))
+    return this.values = Object.assign(Object.create(null), values)
   }
 
   private save(): void {
@@ -60,6 +62,18 @@ class Store {
 
   set(name: string, value: string): void {
     this.open()[name] = value
+    this.schedule()
+  }
+
+  remove(name: string): void {
+    const values = this.open()
+    if (!Object.hasOwn(values, name) && !this.dirty) return
+    delete values[name]
+    this.schedule()
+  }
+
+  private schedule(): void {
+    this.dirty = true
     this.pending ??= setTimeout(() => this.flush(), 100)
     if (AppState.currentState === 'background') this.flush()
   }
@@ -70,6 +84,7 @@ class Store {
     this.pending = null
     try {
       this.save()
+      this.dirty = false
     } catch (error) {
       console.warn(`Blood Native could not save: ${(error as Error).message}`)
     }
@@ -89,8 +104,12 @@ const builtIn: Record<string, Record<string, Method>> = {
     },
   },
   storage: {
+    load: loadSaved((name) => store.get(name)),
     set([name, value]) {
       store.set(name, value)
+    },
+    remove([name]) {
+      store.remove(name)
     },
     get([name], answer) {
       const value = store.get(name)

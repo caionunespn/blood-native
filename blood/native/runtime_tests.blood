@@ -172,3 +172,132 @@ test "a change is not animated when the phone asks for less motion" {
         assert t.screen.animations == if reduce_motion { 0 } else { 2 }
     }
 }
+
+@derive(Eq)
+enum SeekMsg { Open, Focus(str), Scroll(str), Row(str) }
+
+priv fn draw_seek(s: Count, mut v: View<SeekMsg>) {
+    v.scroll("page", Style {}) { v =>
+        if s.n > 0 { v.field("name", "", Field {}, Style {}) { move _ => .Open } }
+    }
+}
+
+priv fn on_seek(mut s: Count, move msg: SeekMsg, mut cmds: Cmds<SeekMsg>) {
+    match move msg {
+        .Open => {
+            s.n = 1
+            cmds.focus("page/name")
+        }
+        .Focus(path) => cmds.focus(path)
+        .Scroll(path) => cmds.scroll_to(path, 0.0)
+        .Row(path) => cmds.scroll_to_row(path, 3)
+    }
+}
+
+priv fn lost_after(move msg: SeekMsg) -> str {
+    let t = Test<Count, SeekMsg> { app: Runtime.new<Count, SeekMsg>(Count {}), draw: draw_seek, on: on_seek, screen: Mirror {} }
+    let w = Wire {}
+    w.word(EV_START)
+    Env {}.write(mut w)
+    t.step(w)
+    t.app.dispatch(move msg, on_seek)
+    t.step(Wire {})
+    t.lost.clone()
+}
+
+test "a command with a wrong path is found, and its path is named" {
+    let lost = "A command wants 'page/nmae', and no view has this path"
+    assert lost_after(.Focus("page/nmae")) == lost
+    assert lost_after(.Scroll("page/nmae")) == lost
+    assert lost_after(.Row("page/nmae")) == lost
+    assert lost_after(.Focus("page/name")) != ""
+    assert lost_after(.Scroll("page")) == ""
+}
+
+test "a command finds a field that is new in this step" {
+    assert lost_after(.Open) == ""
+}
+
+@derive(Eq)
+enum ParkMsg { Drag(Drag), None }
+
+priv fn draw_park(s: Count, mut v: View<ParkMsg>) {
+    if s.n == 0 { v.col("card", Style {}) { v => v.on_drag { d => .Drag(d) } } }
+    if s.n == 2 { v.field("name", "", Field {}, Style {}) { move _ => .None } }
+}
+
+priv fn on_park(mut s: Count, move msg: ParkMsg, mut cmds: Cmds<ParkMsg>) {
+    if msg is .Drag(d) {
+        if d.phase is .Start { cmds.focus("name") }
+        s.n = if d.phase is .Start { 1 } else { 2 }
+    }
+}
+
+test "a second drawing in the same step does not hide a wrong path" {
+    let t = Test.open<Count, ParkMsg>(Count {}, draw_park, on_park)
+    t.press("card")
+    let w = Wire {}
+    w.word(EV_NATIVE)
+    w.word(E_TOUCH_MOVE)
+    w.word(t.slot("card"))
+    w.word(4)
+    for n in [1.0f32, 0.0, 100.0, 1.0] {
+        w.word(1)
+        w.num(n)
+    }
+    t.step(w)
+    assert t.app.state.n == 2 && t.has("name")
+    assert t.lost == "A command wants 'name', and no view has this path"
+}
+priv fn draw_selectable(s: Count, mut v: View<CountMsg>) {
+    let selectable = s.n == 0
+    v.text("order", "Order 1042", Style { selectable })
+    v.text("plain", "Thank you", Style {})
+    v.button("add", "Add", .Add, Style { selectable })
+}
+
+test "a text can be selected until it says otherwise, and no other text can" {
+    for platform in [Platform.Ios, Platform.Android] {
+        let t = Test.open_in<Count, CountMsg>(Count {}, Env { platform }, draw_selectable, on_count)
+        assert t.prop("order", "selectable") == "true"
+        assert t.prop("plain", "selectable") == ""
+        assert t.prop("add", "selectable") == ""
+        assert t.prop("add/label", "selectable") == "true"
+        t.tap("add")
+        assert t.prop("order", "selectable") == ""
+        assert t.prop("add/label", "selectable") == ""
+    }
+}
+
+priv fn draw_area(s: Count, mut v: View<CountMsg>) {
+    v.button("small", "x", .Add, Style { width: 20.0, height: 20.0, press_area: if s.n == 0 { 12.0 } else { UNSET } })
+}
+
+priv fn slide_off(mut t: Test<Count, CountMsg>, x: f32) {
+    t.press("small")
+    let w = Wire {}
+    w.word(EV_RECT)
+    w.word(t.slot("small"))
+    for side in [0.0f32, 0.0, 20.0, 20.0] { w.num(side) }
+    t.feed(w)
+    t.move_by("small", x, 0.0, 16.0)
+    t.release("small")
+    t.move_by("small", 0.0 - x, 0.0, 16.0)
+}
+
+test "a small button takes a finger outside of it, until its area goes away" {
+    for platform in [Platform.Ios, Platform.Android] {
+        let t = Test.open_in<Count, CountMsg>(Count {}, Env { platform }, draw_area, on_count)
+        assert t.prop("small", "hitSlop") == "12.0"
+        assert t.prop("small/label", "hitSlop") == ""
+        slide_off(mut t, 60.0)
+        assert t.app.state.n == 0
+        slide_off(mut t, 50.0)
+        assert t.app.state.n == 1
+        assert t.prop("small", "hitSlop") == ""
+        slide_off(mut t, 50.0)
+        assert t.app.state.n == 1
+        slide_off(mut t, 40.0)
+        assert t.app.state.n == 2
+    }
+}

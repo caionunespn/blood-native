@@ -1,9 +1,9 @@
 import type { Answer, Device, FoundView, Insets, Measured, Stop, Subscription } from '../src/device'
 import { Modules, text, type Method, type Module } from '../src/modules'
 import type { Writer } from '../src/wire'
+import { loadSaved } from '../src/storage'
 import { BOX } from './dom'
-
-const SCALES = [2, 3, 4]
+import { pictureSources } from './pictures'
 
 let question = 0
 
@@ -15,8 +15,12 @@ const builtIn: Record<string, Method> = {
       .catch((error) => answer(false, 0, text(error)))
     return () => abort.abort()
   },
+  'storage.load': loadSaved((name) => localStorage.getItem(`blood-native:${name}`)),
   'storage.set'([name, value]) {
     localStorage.setItem(`blood-native:${name}`, value)
+  },
+  'storage.remove'([name]) {
+    localStorage.removeItem(`blood-native:${name}`)
   },
   'storage.get'([name], answer) {
     const value = localStorage.getItem(`blood-native:${name}`)
@@ -170,10 +174,7 @@ export class Browser implements Device {
   }
 
   asset(name: string): unknown {
-    const end = name.lastIndexOf('.')
-    const sharper = SCALES.map((scale) => ({ scale, file: `${name.slice(0, end)}@${scale}x${name.slice(end)}` }))
-    const found = sharper.filter(({ file }) => this.pictures.includes(file))
-    return [{ scale: 1, file: name }, ...found].map(({ scale, file }) => ({ uri: `assets/${file}`, scale }))
+    return pictureSources(name, this.pictures)
   }
 
   view(name: string): FoundView {

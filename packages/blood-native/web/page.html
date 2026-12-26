@@ -20,6 +20,7 @@ body { display: grid; place-items: center; background: light-dark(#e9e4e4, #1410
 #problem pre { white-space: pre-wrap; color: #ffb3bd; font: 12px/1.6 ui-monospace, Menlo, monospace; }
 .bn-view, .bn-screen, .bn-stack, .bn-image, .bn-scroll, .bn-strip { position: relative; display: flex; flex-direction: column; align-items: stretch; flex-shrink: 0; min-width: 0; min-height: 0; border: 0 solid; }
 .bn-view[data-name]::before { content: attr(data-name); position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: light-dark(#efebec, #242021); color: #8e8689; font-size: 14px; }
+[data-press-area]::before { content: ""; position: absolute; inset: var(--press-area); }
 .bn-view:focus-visible, .bn-text:focus-visible, .bn-image:focus-visible { outline-offset: -2px; }
 .bn-text { position: relative; flex-shrink: 0; white-space: pre-wrap; overflow-wrap: break-word; font-size: 14px; line-height: normal; color: light-dark(#000, #fff); }
 .bn-scroll { overflow: hidden auto; overflow-anchor: none; overscroll-behavior: contain; }

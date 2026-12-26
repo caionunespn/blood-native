@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url'
 export const TESTED_BLOOD = '0.0.23'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
-const program = (path) => (process.platform === 'win32' ? `${path}.exe` : path)
+const onWindows = () => process.platform === 'win32'
+const program = (path) => (onWindows() ? `${path}.exe` : path)
 
 function onPathAll(name) {
   const folders = (process.env.PATH ?? '').split(delimiter).filter((folder) => folder && !/node_modules/.test(folder))
@@ -63,7 +64,9 @@ export function jdkVersion(jdk = findJdk()) {
 
 export function findNdk() {
   if (process.env.ANDROID_NDK_HOME && existsSync(process.env.ANDROID_NDK_HOME)) return process.env.ANDROID_NDK_HOME
-  const homes = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, join(homedir(), 'Library/Android/sdk'), join(homedir(), 'Android/Sdk')]
+  const folders = ['Library/Android/sdk', 'Android/Sdk']
+  if (process.platform === 'win32') folders.push('AppData/Local/Android/Sdk')
+  const homes = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, ...folders.map((folder) => join(homedir(), folder))]
   for (const home of homes) {
     const root = home && join(home, 'ndk')
     if (!root || !existsSync(root)) continue
@@ -107,7 +110,7 @@ export function wasmEnvironment() {
   return {
     ...process.env,
     BLOOD_NATIVE_CLANG: clang,
-    BLOOD_CC: join(here, 'wasm-cc.sh'),
+    BLOOD_CC: onWindows() ? clang : join(here, 'wasm-cc.sh'),
     BLOOD_WASM_LD: linker,
     BLOOD_CPU: '-mno-simd128',
   }
@@ -124,5 +127,5 @@ export function androidTools() {
   const ndk = findNdk()
   const bin = ndk && ndkBin(ndk)
   if (!bin) throw new Error('The Android NDK was not found. Install it from Android Studio, or set ANDROID_NDK_HOME.')
-  return { ndk, clang: join(bin, 'aarch64-linux-android28-clang') }
+  return { ndk, clang: program(join(bin, 'clang')) }
 }

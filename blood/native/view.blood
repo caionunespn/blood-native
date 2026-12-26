@@ -414,6 +414,7 @@ priv fn Style.type_part(s: Style) -> Style {
         italic: s.italic
         line: s.line
         tabular: s.tabular
+        selectable: s.selectable
         text_align: s.text_align
     }
 }
@@ -429,6 +430,7 @@ priv fn Style.box_part(s: Style, align: Align, justify: Justify) -> Style {
         italic: false
         line: .None
         tabular: false
+        selectable: false
         text_align: .Auto
         align
         justify
@@ -440,6 +442,11 @@ pub fn View.label<Msg>(mut v: View<Msg>, text: str) {
     let i = v.parent()
     v.tree.nodes[i.to_u64()].flags |= F_LABEL
     v.set_str(i, K_ACCESSIBILITY_LABEL, text)
+}
+
+pub fn View.hint<Msg>(mut v: View<Msg>, text: str) {
+    let i = v.parent()
+    v.set_str(i, K_ACCESSIBILITY_HINT, text)
 }
 
 pub fn View.test_id<Msg>(mut v: View<Msg>, id: str) {
@@ -463,6 +470,10 @@ pub fn View.role<Msg>(mut v: View<Msg>, role: Role) {
     }
     let at = v.role_at(i.to_u64())
     if at == NONE { v.set_name(i, K_ACCESSIBILITY_ROLE, name) } else { v.tree.attrs[at.to_u64()].bits = name }
+}
+
+pub fn View.checked<Msg>(mut v: View<Msg>, on: bool) {
+    v.set_json(v.parent(), K_ACCESSIBILITY_STATE, if on { "{\"checked\":true}" } else { "{\"checked\":false}" })
 }
 
 pub fn View.record_interactions<Msg>(mut v: View<Msg>) {

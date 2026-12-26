@@ -9,6 +9,20 @@ pub enum ReturnKey { Default, Done, Go, Next, Search, Send }
 @derive(Copy, Eq)
 pub enum Capitalize { Sentences, Words, Characters, None }
 
+@derive(Copy, Eq)
+pub enum Purpose { None, Username, Password, NewPassword, Email, OneTimeCode }
+
+priv fn Purpose.name(p: Purpose, android: bool) -> u32 {
+    match p {
+        .None => S_NONE
+        .Username => S_USERNAME
+        .Password => S_PASSWORD
+        .NewPassword => if android { S_PASSWORD_NEW } else { S_NEW_PASSWORD }
+        .Email => if android { S_EMAIL } else { S_EMAIL_CONTENT }
+        .OneTimeCode => if android { S_SMS_OTP } else { S_ONE_TIME_CODE }
+    }
+}
+
 pub struct Field {
     pub placeholder: str = ""
     pub placeholder_color: Color = Color { argb: 0 }
@@ -23,6 +37,8 @@ pub struct Field {
     pub keep_focus: bool = false
     pub max_length: u32 = 0
     pub tint: Color = Color { argb: 0 }
+    pub purpose: Purpose = .None
+    pub clear_button: bool = false
 }
 
 pub fn View.field<Msg>(mut v: View<Msg>, key: str, value: str, f: Field, s: Style, send: |move str| -> Msg) {
@@ -71,6 +87,7 @@ pub fn View.field<Msg>(mut v: View<Msg>, key: str, value: str, f: Field, s: Styl
             v.set_color(i, K_SELECTION_HANDLE_COLOR, f.tint)
         }
     }
+    if f.purpose != .None { v.set_name(i, if android { K_AUTO_COMPLETE } else { K_TEXT_CONTENT_TYPE }, f.purpose.name(android)) }
     v.set_name(i, K_SUBMIT_BEHAVIOR, if f.multiline { S_NEWLINE } else if f.keep_focus { S_SUBMIT } else { S_BLUR_AND_SUBMIT })
     if android {
         v.set_num(i, K_MOST_RECENT_EVENT_COUNT, v.count_of(id).to_f32())
@@ -78,6 +95,7 @@ pub fn View.field<Msg>(mut v: View<Msg>, key: str, value: str, f: Field, s: Styl
         if f.multiline { v.set_name(i, K_TEXT_ALIGN_VERTICAL, K_TOP) }
     } else {
         v.set_num(i, K_MOST_RECENT_EVENT_COUNT, 0.0)
+        if f.clear_button { v.set_name(i, K_CLEAR_BUTTON_MODE, S_WHILE_EDITING) }
     }
     if v.probing(id, P_TEXT) { v.reply = .Some(send(v.probe.text.clone())) }
 }
