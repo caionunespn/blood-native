@@ -176,6 +176,7 @@ priv fn diff_layout(mut w: Wire, mut n: u32, a: Style, b: Style) {
 
 priv fn diff_paint(mut w: Wire, mut n: u32, a: Style, b: Style, p: Platform) {
     put(mut w, mut n, K_OPACITY, a.opacity, b.opacity)
+    put(mut w, mut n, K_HIT_SLOP, a.press_area, b.press_area)
     put(mut w, mut n, K_BORDER_RADIUS, a.radius, b.radius)
     put(mut w, mut n, K_BORDER_TOP_LEFT_RADIUS, a.radius_top_left, b.radius_top_left)
     put(mut w, mut n, K_BORDER_TOP_RIGHT_RADIUS, a.radius_top_right, b.radius_top_right)

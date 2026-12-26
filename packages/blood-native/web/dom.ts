@@ -394,6 +394,8 @@ export class DomFabric {
       delete next.overflow
       element.classList.toggle('bn-bare', props.showsVerticalScrollIndicator === false || props.showsHorizontalScrollIndicator === false)
     }
+    say(element, 'data-press-area', props.hitSlop ? String(props.hitSlop) : undefined)
+    if (props.hitSlop) next['--press-area'] = `${-props.hitSlop}px`
     const role = props.accessibilityRole
     say(element, 'role', role === 'header' ? 'heading' : role)
     if (pressable(props)) element.tabIndex = 0

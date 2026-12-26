@@ -31,6 +31,7 @@ pub struct Press {
     right: f32 = 0.0
     bottom: f32 = 0.0
     slot: u32 = NONE
+    room: f32 = SLOP
 }
 
 pub struct Timer<Msg> { token: u32, msg: Msg }
@@ -390,7 +391,9 @@ priv fn Runtime.touch_start<S: std.Storable, Msg: std.Clone + std.Storable>(mut 
     }
     let id = r.view.tree.nodes[i].id
     let slot = r.view.tree.nodes[i].slot
-    r.press = Press { id, finger: e.n[1], live: true, inside: true, slot }
+    let area = r.view.tree.nodes[i].style.press_area
+    let room = if area == UNSET { SLOP } else { SLOP + area }
+    r.press = Press { id, finger: e.n[1], live: true, inside: true, slot, room }
     r.out.word(OP_MEASURE)
     r.out.word(slot)
     if r.view.tree.nodes[i].long_press != NONE { r.press.long = r.set_timer(LONG_PRESS) }
@@ -491,7 +494,8 @@ priv fn Runtime.touch_move<S: std.Storable, Msg: std.Clone + std.Storable>(mut r
     if !r.press.live || !r.press.known || e.n[1] != r.press.finger { return }
     let x = e.n[2]
     let y = e.n[3]
-    let p = r.press.left - SLOP <= x && x <= r.press.right + SLOP && r.press.top - SLOP <= y && y <= r.press.bottom + SLOP
+    let room = r.press.room
+    let p = r.press.left - room <= x && x <= r.press.right + room && r.press.top - room <= y && y <= r.press.bottom + room
     if p == r.press.inside { return }
     r.press.inside = p
     if !p { r.clear_timer(r.press.long) }
