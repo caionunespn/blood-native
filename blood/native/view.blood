@@ -470,6 +470,10 @@ pub fn View.role<Msg>(mut v: View<Msg>, role: Role) {
     if at == NONE { v.set_name(i, K_ACCESSIBILITY_ROLE, name) } else { v.tree.attrs[at.to_u64()].bits = name }
 }
 
+pub fn View.checked<Msg>(mut v: View<Msg>, on: bool) {
+    v.set_json(v.parent(), K_ACCESSIBILITY_STATE, if on { "{\"checked\":true}" } else { "{\"checked\":false}" })
+}
+
 pub fn View.record_interactions<Msg>(mut v: View<Msg>) {
     if v.capturing { return }
     v.recorded = std.mem.replace(mut v.pending_recording, Recorder {})

@@ -147,6 +147,27 @@ test "a screen reader hears that a view can be pressed" {
     assert told == 5
 }
 
+priv fn draw_checkbox(s: Form, mut v: View<FormMsg>) {
+    v.row("news", Style {}) { v =>
+        v.on_press(.Wifi(!s.wifi))
+        v.role(.Checkbox)
+        if s.open == 0 { v.checked(s.wifi) }
+    }
+    v.button("plain", "Plain", .Open(1), Style {})
+}
+
+test "a screen reader hears if a checkbox is checked" {
+    for platform in [Platform.Ios, Platform.Android] {
+        let t = Test.open_in<Form, FormMsg>(Form {}, Env { platform }, draw_checkbox, on_form)
+        assert t.prop("news", "accessibilityRole") == "checkbox"
+        assert t.prop("news", "accessibilityState") == "{\"checked\":false}"
+        t.tap("news")
+        assert t.prop("news", "accessibilityState") == "{\"checked\":true}"
+        t.tap("plain")
+        assert t.prop("news", "accessibilityState") == ""
+    }
+}
+
 test "a screen reader can read text on an iPhone" {
     let ios = Test.open<Form, FormMsg>(Form {}, draw_bare, on_form)
     for path in ["title", "rich", "save/label"] { assert ios.prop(path, "accessible") == "true" }
