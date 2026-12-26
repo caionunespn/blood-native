@@ -10,6 +10,8 @@ You need only a little Blood to start: structs, enums, `match` and closures. `bl
 @derive(Eq, std.Json)
 pub struct State {
     name: str = ""
+    password: str = ""
+    code: str = ""
     news: bool = false
     busy: bool = false
     failed: bool = false
@@ -30,6 +32,8 @@ pub enum Place { People, News }
 pub enum Msg {
     Show(Place)
     Name(str)
+    Password(str)
+    Code(str)
     News(bool)
     Loaded(bool, str)
     Power(str)
@@ -243,9 +247,21 @@ A field shows what is in the state. To limit or change what people type, change 
 - `autocorrect: false` turns the phone's corrections off, for a user name or a code.
 - `tint` is the color of the cursor and of selected text.
 - `keep_focus` leaves the keyboard open after the return key, to add one thing after another.
+- `purpose` says what the field is for, so the phone can offer a saved password or the code from a text message. It is `.Username`, `.Password`, `.NewPassword`, `.Email` or `.OneTimeCode`.
+
+A page to sign in:
 
 ```blood
-v.field("password", s.name, native.Field { placeholder: "Password", secure: true, capitalize: .None, autocorrect: false }, native.Style { height: 52.0 }) { move t => .Name(move t) }
+let plain = native.Field { capitalize: .None, autocorrect: false }
+v.field("user", s.name, native.Field { placeholder: "User name", purpose: .Username, return_key: .Next, ..plain }, native.Style { height: 52.0 }) { move t => .Name(move t) }
+v.field("password", s.password, native.Field { placeholder: "Password", purpose: .Password, secure: true, return_key: .Go, ..plain }, native.Style { height: 52.0 }) { move t => .Password(move t) }
+v.on_submit(.Save)
+```
+
+And the field for a code from a text message:
+
+```blood
+v.field("code", s.code, native.Field { placeholder: "Code", keyboard: .Number, purpose: .OneTimeCode }, native.Style { height: 52.0 }) { move t => .Code(move t) }
 ```
 
 ## Pictures

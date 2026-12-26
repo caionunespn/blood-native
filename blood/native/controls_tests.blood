@@ -556,3 +556,33 @@ test "fields and switches have independent accessibility labels on both phones" 
         assert t.prop("news", "accessibilityLabel") == ""
     }
 }
+
+priv const PURPOSES: [(Purpose, str, str); 6] = [
+    (.None, "", "")
+    (.Username, "username", "username")
+    (.Password, "password", "password")
+    (.NewPassword, "newPassword", "password-new")
+    (.Email, "emailAddress", "email")
+    (.OneTimeCode, "oneTimeCode", "sms-otp")
+]
+
+priv fn draw_purposes(s: Form, mut v: View<FormMsg>) {
+    for i in 0..PURPOSES.len() {
+        v.field("$i", s.name, Field { purpose: if s.wifi { .None } else { PURPOSES[i].0 } }, Style {}) { move t => .Typed(move t) }
+    }
+    v.switch("plain", s.wifi, CLEAR) { on => .Wifi(on) }
+}
+
+test "each phone gets its own word for what a field is for" {
+    for platform in [Platform.Ios, Platform.Android] {
+        let t = Test.open_in<Form, FormMsg>(Form {}, Env { platform }, draw_purposes, on_form)
+        for plain in [false, true, false] {
+            if t.app.state.wifi != plain { t.flip("plain", plain) }
+            for i in 0..PURPOSES.len() {
+                let (_, ios, android) = PURPOSES[i]
+                assert t.prop("$i", "textContentType") == if plain || platform is .Android { "" } else { ios }
+                assert t.prop("$i", "autoComplete") == if plain || platform is .Ios { "" } else { android }
+            }
+        }
+    }
+}
