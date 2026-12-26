@@ -41,6 +41,7 @@ function pictures(project) {
   const icons = configs.map((path) => readFileSync(path, 'utf8')).join('\n')
   const names = readdirSync(root, { recursive: true })
   return names
+    .filter((name) => sep === '\\' || !name.includes('\\'))
     .map((name) => name.split('\\').join('/'))
     .filter((name) => PICTURES.test(name) && !icons.includes(`assets/${name}`))
     .sort()

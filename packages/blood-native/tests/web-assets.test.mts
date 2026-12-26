@@ -127,3 +127,12 @@ test('an invalid asset directory is not an empty build inventory', (t) => {
   assert.deepEqual(assetFiles({ root }), [])
   assert.deepEqual(webAssetFiles({ root }), [])
 })
+
+test('a literal backslash does not create a missing subfolder in the preview', { skip: process.platform === 'win32' }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'blood-picture-path-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  mkdirSync(join(root, 'assets'))
+  writeFileSync(join(root, 'assets', 'a\\b.png'), 'picture')
+  writeFileSync(join(root, 'assets', 'c.png'), 'picture')
+  assert.deepEqual(webAssetFiles({ root }), ['c.png'])
+})

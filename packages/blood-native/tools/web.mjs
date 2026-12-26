@@ -54,7 +54,8 @@ export async function serveWeb(project, port, say) {
     try {
       const files = webAssetFiles(project)
       const marks = files.map((name) => {
-        const stat = statSync(join(project.root, 'assets', name), { bigint: true })
+        const stat = statSync(join(project.root, 'assets', name), { bigint: true, throwIfNoEntry: false })
+        if (!stat) return name
         return `${name}:${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`
       })
       if (marks.length === snapshot.marks.length && marks.every((mark, at) => mark === snapshot.marks[at])) return
@@ -64,7 +65,6 @@ export async function serveWeb(project, port, say) {
       report(error)
     }
   }
-  scan()
 
   const build = async () => {
     const from = Date.now()
@@ -125,6 +125,7 @@ export async function serveWeb(project, port, say) {
     timer = setTimeout(() => (building = building.then(build)), 40)
   })
   const stopPictures = watchPictures(project, scan, report)
+  scan()
   server.once('close', () => {
     sourceWatcher.close()
     clearTimeout(timer)
