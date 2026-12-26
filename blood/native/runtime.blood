@@ -565,9 +565,11 @@ priv fn Runtime.scrolled<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: 
 priv fn Runtime.dragged<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>, slot: u32) {
     let at = r.view.tree.find_slot(slot)
     if at == NONE { return }
-    let i = r.view.scroll_at(r.view.tree.nodes[at.to_u64()].id)
+    let dragged = r.view.tree.nodes[at.to_u64()].id
+    let i = r.view.scroll_at(dragged)
     if i == r.view.scrolls.len() || !r.view.scrolls[i].jump.on { return }
     r.view.scrolls[i].jump.on = false
+    r.pending.retain { c => if c is .ScrollTo { id, .. } { id != dragged } else { true } }
     r.dirty = true
 }
 
@@ -650,8 +652,8 @@ priv fn Runtime.settle_page<S: std.Storable, Msg: std.Clone + std.Storable>(mut 
 
 priv fn Runtime.aim<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>) {
     for i in 0..r.pending.len() {
-        if r.pending[i] is .ScrollTo { id, y, row, .. } {
-            r.spare.goals.push(Goal { id, row, y })
+        if r.pending[i] is .ScrollTo { id, y, row, animated, .. } {
+            r.spare.goals.push(Goal { id, row, y, animated })
             let page = r.page_of(id)
             if page < r.view.scrolls.len() && row == 0 && r.landing(id, y) < 0.0 { r.view.scrolls[page].over = true }
         }
@@ -1066,7 +1068,7 @@ priv fn Runtime.after_commit<S: std.Storable, Msg: std.Clone + std.Storable>(mut
         match move c {
             .Focus { id } => r.command(id, C_FOCUS, "[]")
             .Blur => r.command(r.view.focus, C_BLUR, "[]")
-            .ScrollTo { id, x, y, animated, row } => r.scroll(Goal { id, row, y }, x, animated, asked)
+            .ScrollTo { id, x, y, animated, row } => r.scroll(Goal { id, row, y, animated }, x, asked)
             .Call { module, method, args } => {
                 r.out.word(OP_CALL)
                 r.out.word(0)
