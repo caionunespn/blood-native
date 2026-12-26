@@ -25,6 +25,13 @@ function withBloodNative(config, options = {}) {
   return {
     ...config,
     watchFolders: [...(config.watchFolders ?? []), work],
+    serializer: {
+      ...config.serializer,
+      getModulesRunBeforeMainModule(entryPoint) {
+        const modules = config.serializer?.getModulesRunBeforeMainModule?.(entryPoint) ?? []
+        return [require.resolve('./src/react-events-preload.ts'), ...modules]
+      },
+    },
     resolver: {
       ...config.resolver,
       resolveRequest(context, name, platform) {
