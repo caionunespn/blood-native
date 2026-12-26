@@ -77,8 +77,8 @@ test "a saved name does not share the on_link task's reply" {
     assert t.app.state.value == "saved"
 }
 
-enum DoubleLoadMsg { First(str), Second(str) }
-struct DoubleLoadState { first: str = "", second: str = "", first_count: u64 = 0, second_count: u64 = 0 }
+enum DoubleLoadMsg { First(str), Second(str), Toggle }
+struct DoubleLoadState { first: str = "", second: str = "", first_count: u64 = 0, second_count: u64 = 0, show_first: bool = true }
 
 priv fn draw_double_load(s: DoubleLoadState, mut v: View<DoubleLoadMsg>) {
     v.load("people") { move r => .First(r.body.clone()) }
@@ -89,6 +89,7 @@ priv fn on_double_load(mut s: DoubleLoadState, move msg: DoubleLoadMsg, mut cmds
     match move msg {
         .First(value) => { s.first = move value; s.first_count += 1 }
         .Second(value) => { s.second = move value; s.second_count += 1 }
+        .Toggle => { s.show_first = !s.show_first }
     }
 }
 
@@ -98,5 +99,50 @@ test "two loads of the same name in one scope deliver distinct replies" {
     t.reply("storage", 200, "second")
     assert t.app.state.first == "first"
     assert t.app.state.second == "second"
+    assert t.app.state.first_count == 1 && t.app.state.second_count == 1
+}
+
+priv fn draw_wrapped_double_load(s: DoubleLoadState, mut v: View<DoubleLoadMsg>) {
+    v.button("toggle", "Toggle", .Toggle, Style {})
+    if s.show_first {
+        let _ = v.wrap("~content", V_VIEW, Style {})
+        if !v.skips() { v.load("people") { move r => .First(r.body.clone()) } }
+        v.close()
+    }
+    v.load("people") { move r => .Second(r.body.clone()) }
+}
+
+test "loads with the same name survive a skipped wrapper during reply" {
+    let t = Test.open<DoubleLoadState, DoubleLoadMsg>(DoubleLoadState {}, draw_wrapped_double_load, on_double_load)
+    t.reply("storage", 200, "first")
+    t.reply("storage", 200, "second")
+    assert t.app.state.first == "first"
+    assert t.app.state.second == "second"
+    assert t.app.state.first_count == 1 && t.app.state.second_count == 1
+}
+
+priv fn load_tokens(t: Test<DoubleLoadState, DoubleLoadMsg>) -> Vec<u32> {
+    let tokens: Vec<u32> = []
+    for call in t.screen.calls {
+        if call.module == "storage" && call.method == "load" { tokens.push(call.token) }
+    }
+    tokens
+}
+
+test "loads with the same name keep the outside token when a wrapper disappears" {
+    let t = Test.open<DoubleLoadState, DoubleLoadMsg>(DoubleLoadState {}, draw_wrapped_double_load, on_double_load)
+    let tokens = load_tokens(t)
+    assert tokens.len() == 2
+    let outside = tokens[1]
+    t.tap("toggle")
+    assert load_tokens(t) == [outside]
+    t.reply("storage", 200, "outside")
+    assert t.app.state.second == "outside"
+    assert t.app.state.first_count == 0 && t.app.state.second_count == 1
+    t.tap("toggle")
+    let reopened = load_tokens(t)
+    assert reopened.len() == 1 && reopened[0] != outside
+    t.reply("storage", 200, "inside")
+    assert t.app.state.first == "inside"
     assert t.app.state.first_count == 1 && t.app.state.second_count == 1
 }
