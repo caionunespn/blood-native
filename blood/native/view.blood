@@ -414,6 +414,7 @@ priv fn Style.type_part(s: Style) -> Style {
         italic: s.italic
         line: s.line
         tabular: s.tabular
+        selectable: s.selectable
         text_align: s.text_align
     }
 }
@@ -429,6 +430,7 @@ priv fn Style.box_part(s: Style, align: Align, justify: Justify) -> Style {
         italic: false
         line: .None
         tabular: false
+        selectable: false
         text_align: .Auto
         align
         justify

@@ -42,3 +42,9 @@ test('the more exact name wins, in any order', () => {
 test('a side falls back to the short name when its own goes away', () => {
   assert.deepEqual(changed({ padding: 16, paddingTop: 60 }, { padding: 16 }), { paddingTop: '16px' })
 })
+
+test('only a text that asks for it can be selected', () => {
+  assert.deepEqual(css({ selectable: true }, true), { userSelect: 'text', webkitUserSelect: 'text' })
+  assert.deepEqual(css({ selectable: null }, true), {})
+  assert.deepEqual(css({ selectable: true }, false), {})
+})

@@ -249,3 +249,22 @@ test "a second drawing in the same step does not hide a wrong path" {
     assert t.app.state.n == 2 && t.has("name")
     assert t.lost == "A command wants 'name', and no view has this path"
 }
+priv fn draw_selectable(s: Count, mut v: View<CountMsg>) {
+    let selectable = s.n == 0
+    v.text("order", "Order 1042", Style { selectable })
+    v.text("plain", "Thank you", Style {})
+    v.button("add", "Add", .Add, Style { selectable })
+}
+
+test "a text can be selected until it says otherwise, and no other text can" {
+    for platform in [Platform.Ios, Platform.Android] {
+        let t = Test.open_in<Count, CountMsg>(Count {}, Env { platform }, draw_selectable, on_count)
+        assert t.prop("order", "selectable") == "true"
+        assert t.prop("plain", "selectable") == ""
+        assert t.prop("add", "selectable") == ""
+        assert t.prop("add/label", "selectable") == "true"
+        t.tap("add")
+        assert t.prop("order", "selectable") == ""
+        assert t.prop("add/label", "selectable") == ""
+    }
+}

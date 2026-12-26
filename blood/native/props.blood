@@ -248,4 +248,8 @@ priv fn diff_type(mut w: Wire, mut n: u32, a: Style, b: Style, p: Platform) {
             w.prop_null(K_FONT_VARIANT)
         }
     }
+    if a.selectable != b.selectable {
+        n += 1
+        if b.selectable { w.prop_bool(K_SELECTABLE, true) } else { w.prop_null(K_SELECTABLE) }
+    }
 }
