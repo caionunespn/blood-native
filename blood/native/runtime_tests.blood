@@ -217,3 +217,35 @@ test "a command with a wrong path is found, and its path is named" {
 test "a command finds a field that is new in this step" {
     assert lost_after(.Open) == ""
 }
+
+@derive(Eq)
+enum ParkMsg { Drag(Drag), None }
+
+priv fn draw_park(s: Count, mut v: View<ParkMsg>) {
+    if s.n == 0 { v.col("card", Style {}) { v => v.on_drag { d => .Drag(d) } } }
+    if s.n == 2 { v.field("name", "", Field {}, Style {}) { move _ => .None } }
+}
+
+priv fn on_park(mut s: Count, move msg: ParkMsg, mut cmds: Cmds<ParkMsg>) {
+    if msg is .Drag(d) {
+        if d.phase is .Start { cmds.focus("name") }
+        s.n = if d.phase is .Start { 1 } else { 2 }
+    }
+}
+
+test "a second drawing in the same step does not hide a wrong path" {
+    let t = Test.open<Count, ParkMsg>(Count {}, draw_park, on_park)
+    t.press("card")
+    let w = Wire {}
+    w.word(EV_NATIVE)
+    w.word(E_TOUCH_MOVE)
+    w.word(t.slot("card"))
+    w.word(4)
+    for n in [1.0f32, 0.0, 100.0, 1.0] {
+        w.word(1)
+        w.num(n)
+    }
+    t.step(w)
+    assert t.app.state.n == 2 && t.has("name")
+    assert t.lost == "A command wants 'name', and no view has this path"
+}

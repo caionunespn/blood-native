@@ -250,9 +250,7 @@ pub fn Test.step<S: std.Storable, Msg: std.Clone + std.Storable>(mut t: Test<S, 
     for word in input.words { push_word(mut bytes, word) }
     t.app.tested = true
     t.app.step(bytes.view_of(), t.draw, t.on)
-    for path in std.mem.take(mut t.app.paths) {
-        if !t.has(path) { t.lost = "A command wants '$path', and no view has this path" }
-    }
+    if t.app.lost.len() > 0 { t.lost = "A command wants '${t.app.lost}', and no view has this path" }
     t.screen.run(t.app.out.words)
 }
 

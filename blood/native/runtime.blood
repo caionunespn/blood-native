@@ -64,6 +64,7 @@ pub struct Runtime<S, Msg> {
     pending: Vec<Cmd<Msg>> = []
     tested: bool = false
     paths: Vec<str> = []
+    lost: str = ""
     flips: Vec<(u32, bool)> = []
     pulls: Vec<u32> = []
     heights: Vec<BarHeight> = []
@@ -1062,6 +1063,9 @@ priv fn Runtime.before_commit<S: std.Storable, Msg: std.Clone + std.Storable>(mu
 }
 
 priv fn Runtime.after_commit<S: std.Storable, Msg: std.Clone + std.Storable>(mut r: Runtime<S, Msg>, asked: bool) {
+    for path in std.mem.take(mut r.paths) {
+        if r.view.tree.find(Id.of(path)) == NONE { r.lost = path.clone() }
+    }
     let list = std.mem.take(mut r.pending)
     for c in move list {
         match move c {
