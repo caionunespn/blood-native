@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createServer, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as wait } from 'node:timers/promises'
 import { promisify } from 'node:util'
@@ -94,6 +94,27 @@ test('new packs into the app when npm is set to pack elsewhere', (t) => {
   const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   assert.ok(existsSync(join(root, dependencies['blood-native'].replace('file:', ''))))
   assert.deepEqual(readdirSync(elsewhere), [])
+})
+
+test('new on Windows starts the npm it found through a relative folder on PATH', (t) => {
+  const start = folder()
+  mkdirSync(join(start, 'tools/node_modules/npm/bin'), { recursive: true })
+  writeFileSync(join(start, 'tools/node_modules/npm/bin/npm-cli.js'), "console.log('packed.tgz')\n")
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+  const { PATH } = process.env
+  const cwd = process.cwd()
+  t.after(() => {
+    Object.defineProperty(process, 'platform', platform)
+    process.env.PATH = PATH
+    process.chdir(cwd)
+  })
+  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+  process.env.PATH = ['tools', PATH].join(delimiter)
+  process.chdir(start)
+  const root = join(folder(), 'todo')
+  createApp(root, { install: false, say() {} })
+  const { dependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  assert.match(dependencies['blood-native'], /^file:vendor\/.+\.tgz$/)
 })
 
 test('new writes ids that both systems allow', () => {

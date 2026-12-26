@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
-import { basename, delimiter, dirname, join } from 'node:path'
+import { basename, delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inRepository, repository } from './project.mjs'
 
@@ -29,7 +29,7 @@ function writeJson(path, value) {
 function findNpm() {
   if (process.platform !== 'win32') return ['npm']
   const folders = [dirname(process.execPath), ...(process.env.PATH ?? '').split(delimiter).filter(Boolean)]
-  const cli = folders.map((folder) => join(folder, 'node_modules/npm/bin/npm-cli.js')).find((path) => existsSync(path))
+  const cli = folders.map((folder) => resolve(folder, 'node_modules/npm/bin/npm-cli.js')).find((path) => existsSync(path))
   if (!cli) throw new Error('npm was not found. Install Node from https://nodejs.org, then run this again.')
   return [process.execPath, cli]
 }
