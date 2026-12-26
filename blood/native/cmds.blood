@@ -112,6 +112,11 @@ pub fn Cmds.save<Msg>(mut c: Cmds<Msg>, name: str, value: str) {
     c.call("storage", "set", "[$k,$v]")
 }
 
+pub fn Cmds.forget<Msg>(mut c: Cmds<Msg>, name: str) {
+    let k = quoted(name)
+    c.call("storage", "remove", "[$k]")
+}
+
 pub fn Cmds.ask<Msg>(mut c: Cmds<Msg>, title: str, message: str, move choices: Vec<Choice<Msg>>) {
     c.list.push(.Ask { title: title.clone(), message: message.clone(), choices: move choices })
 }
