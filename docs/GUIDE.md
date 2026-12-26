@@ -273,7 +273,7 @@ v.image("photo", "https://example.com/photo.jpg", .Cover, native.Style { aspect:
 v.image("map", "asset:map.png", .Contain, native.Style { height: 120.0 })
 ```
 
-`asset:map.png` is the file `assets/map.png`. Add `map@2x.png` and `map@3x.png` next to it for sharper screens.
+`asset:map.png` is the file `assets/map.png`. Add `map@2x.png` and `map@3x.png` next to it for sharper screens. When using `npm run web`, adding or changing a picture in `assets/` updates the preview without compiling the app or restarting its state.
 
 `v.icon` shows a picture in one color: everything in it that isn't transparent gets that color. One file is then enough for an icon that is grey, red when it is chosen and white in dark mode. The picture fits like `.Contain`. In the browser, remote icons need a server that allows cross-origin requests because the browser uses the image as a CSS mask. Use a bundled asset if you cannot configure the server.
 

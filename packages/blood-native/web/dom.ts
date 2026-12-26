@@ -1,4 +1,5 @@
 import { color, css } from './css'
+import { pictureName, pictureSources } from './pictures'
 
 type Props = Record<string, any>
 type Send = (handle: unknown, type: string, event: Props) => void
@@ -93,6 +94,7 @@ export class DomFabric {
   constructor(
     private readonly root: HTMLElement,
     private readonly shape: Shape,
+    private pictures?: { files: string[]; version: number },
   ) {
     const touch = (type: string) => (event: PointerEvent) => this.touch(type, event)
     root.addEventListener('pointerdown', touch('topTouchStart'))
@@ -105,6 +107,27 @@ export class DomFabric {
       if (event.key === this.keyed?.key) this.touchKeyed('topTouchEnd')
     })
     root.addEventListener('focusout', () => this.touchKeyed('topTouchCancel'))
+  }
+
+  refreshPictures(files: string[], version: number): void {
+    if (this.pictures?.version === version && files.length === this.pictures.files.length && files.every((name, at) => name === this.pictures?.files[at])) return
+    this.pictures = { files, version }
+    for (const element of this.root.querySelectorAll<HTMLElement>('*')) {
+      const node = owner.get(element)
+      if (!node) continue
+      if (node.family.view === 'Image' && pictureName(node.props.source) !== undefined) this.paint(node, element, true)
+      if (node.family.view !== 'RNSTabsHostIOS') continue
+      node.children.forEach(({ props }, at) => {
+        if (pictureName(props.source) === undefined) return
+        const icon = element.lastElementChild?.children[at]?.firstElementChild as HTMLElement | null
+        if (icon) icon.style.maskImage = pictureSet(this.pictureSource(props.source))
+      })
+    }
+  }
+
+  private pictureSource(source: Props[]): Props[] {
+    const name = pictureName(source)
+    return name !== undefined && this.pictures ? pictureSources(name, this.pictures.files, this.pictures.version) : source
   }
 
   registerEventHandler(send: Send): void {
@@ -312,7 +335,7 @@ export class DomFabric {
     }
   }
 
-  private paint(node: Node, element: HTMLElement | SVGElement): void {
+  private paint(node: Node, element: HTMLElement | SVGElement, refresh = false): void {
     const { family, props } = node
     say(element, 'data-testid', props.testID)
     if (family.view in SVG_SHAPES) {
@@ -328,17 +351,21 @@ export class DomFabric {
       element.setAttribute('preserveAspectRatio', fit === 2 ? 'none' : `${props.align ?? 'xMidYMid'} ${MEET_OR_SLICE[fit] ?? 'meet'}`)
     } else if (family.view === 'Image') {
       const fit = props.resizeMode ?? 'cover'
-      const uri = props.source?.[0]?.uri
+      const source = this.pictureSource(props.source)
+      const uri = source?.[0]?.uri
       const tinted = props.tintColor !== undefined
       const shown = family.shown?.props
-      if (uri !== shown?.source?.[0]?.uri || tinted !== (shown?.tintColor !== undefined)) {
-        say(element, 'srcset', fit === 'center' || tinted ? '' : sharper(props.source))
+      const previous = this.pictureSource(shown?.source)
+      const srcset = fit === 'center' || tinted ? '' : sharper(source)
+      const previousSet = shown?.resizeMode === 'center' || shown?.tintColor !== undefined ? '' : sharper(previous)
+      if (refresh || uri !== previous?.[0]?.uri || tinted !== (shown?.tintColor !== undefined) || srcset !== previousSet) {
+        say(element, 'srcset', srcset)
         say(element, 'src', tinted ? undefined : uri)
       }
       next.objectFit = fit === 'center' ? 'scale-down' : fit === 'stretch' ? 'fill' : fit
-      if (tinted && props.source) {
+      if (tinted && source) {
         next.backgroundColor = color(props.tintColor)
-        next.maskImage = pictureSet(props.source)
+        next.maskImage = pictureSet(source)
         next.maskSize = fit === 'stretch' ? '100% 100%' : fit === 'center' ? 'auto' : fit
         next.maskPosition = 'center'
         next.maskRepeat = 'no-repeat'
@@ -443,7 +470,7 @@ export class DomFabric {
       const open = props.screenKey === navStateRequest.selectedScreenKey
       ;(family.element as HTMLElement).inert = !open
       const button = (bar.children[at] ?? bar.appendChild(document.createElement('button'))) as HTMLElement
-      button.replaceChildren(...tabParts(props))
+      button.replaceChildren(...tabParts({ ...props, source: this.pictureSource(props.source) }))
       say(button, 'aria-current', open ? 'page' : undefined)
       button.onclick = () => this.send(node.family.handle, 'topTabSelected', { selectedScreenKey: props.screenKey, provenance: ++node.family.count, actionOrigin: 'user' })
     })

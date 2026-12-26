@@ -36,10 +36,11 @@ const CONFIGS = ['app.json', 'app.config.js', 'app.config.cjs', 'app.config.mjs'
 
 function pictures(project) {
   const root = join(project.root, 'assets')
-  if (!existsSync(root)) return []
+  if (!statSync(root, { throwIfNoEntry: false })) return []
   const configs = CONFIGS.map((name) => join(project.root, name)).filter((path) => existsSync(path))
   const icons = configs.map((path) => readFileSync(path, 'utf8')).join('\n')
-  return readdirSync(root, { recursive: true })
+  const names = readdirSync(root, { recursive: true })
+  return names
     .map((name) => name.split('\\').join('/'))
     .filter((name) => PICTURES.test(name) && !icons.includes(`assets/${name}`))
     .sort()
