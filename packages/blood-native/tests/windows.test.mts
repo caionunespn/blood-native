@@ -5,7 +5,7 @@ import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { findBlood, findJdk, findWasmTools, wasmEnvironment } from '../tools/toolchain.mjs'
+import { androidTools, findBlood, findJdk, findNdk, findWasmTools, wasmEnvironment } from '../tools/toolchain.mjs'
 
 function windows(t: TestContext, env: Record<string, string | undefined>) {
   const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
@@ -77,4 +77,42 @@ test('Windows finds clang.exe and wasm-ld.exe in the NDK, and starts clang witho
   windows(t, { ANDROID_NDK_HOME: root, BLOOD_CC: undefined, BLOOD_WASM_LD: undefined, PATH: '' })
   assert.deepEqual(findWasmTools(), { clang, linker })
   assert.equal(wasmEnvironment().BLOOD_CC, clang)
+})
+
+function androidStudio(t: TestContext) {
+  const home = folder()
+  const ndk = join(home, 'AppData/Local/Android/Sdk/ndk/27.1.12297006')
+  const clang = file(join(ndk, 'toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe'))
+  const blood = file(join(home, 'blood.exe'))
+  windows(t, { BLOOD: blood, ANDROID_NDK_HOME: undefined, ANDROID_HOME: undefined, ANDROID_SDK_ROOT: undefined, HOME: home, USERPROFILE: home })
+  return { home, ndk, clang }
+}
+
+test('Only Windows finds the NDK in AppData', (t) => {
+  const { ndk, clang } = androidStudio(t)
+  assert.deepEqual(androidTools(), { ndk, clang })
+  Object.defineProperty(process, 'platform', { value: 'linux' })
+  assert.equal(findNdk(), null)
+})
+
+test('Windows links the Android library with clang.exe for Android 28', async (t) => {
+  const { home, clang } = androidStudio(t)
+  const calls: { command: string; args: string[] }[] = []
+  const { execFile } = childProcess
+  t.after(() => {
+    childProcess.execFile = execFile
+    syncBuiltinESMExports()
+  })
+  childProcess.execFile = ((command: string, args: string[], ...rest: unknown[]) => {
+    calls.push({ command, args })
+    const done = rest.at(-1) as (error: null, output: { stdout: string; stderr: string }) => void
+    done(null, { stdout: '', stderr: '' })
+  }) as unknown as typeof execFile
+  syncBuiltinESMExports()
+  const { buildLibrary } = await import('../tools/compile.mjs')
+  await buildLibrary({ root: home }, 'android-arm64', home)
+  const link = calls.at(-1)!
+  assert.equal(link.command, clang)
+  assert.ok(link.args.includes('--target=aarch64-linux-android28'))
+  assert.equal(link.args.at(-1), join(home, 'libbloodnative.so'))
 })

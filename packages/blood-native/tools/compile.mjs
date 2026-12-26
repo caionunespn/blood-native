@@ -47,6 +47,7 @@ export async function buildLibrary(project, target, out) {
   })
   const bridge = fileURLToPath(new URL('../android/src/main/cpp/bridge.c', import.meta.url))
   await run(clang, [
+    '--target=aarch64-linux-android28',
     '-shared',
     '-fPIC',
     '-O2',
